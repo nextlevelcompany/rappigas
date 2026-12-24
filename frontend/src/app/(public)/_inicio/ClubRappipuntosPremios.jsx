@@ -217,14 +217,30 @@ export default function ClubRappipuntosPremios() {
           transform: scale(1.05);
         }
 
-        /* Contenedor Carrusel Horizontal - 1 SOLA FILA */
+        /* Contenedor Carrusel Horizontal - 1 SOLA FILA con fade sutil en el borde derecho */
+        .rappigas-club-premios .carousel-shell {
+          position: relative;
+        }
+
+        .rappigas-club-premios .carousel-shell::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          right: 0;
+          bottom: 14px;
+          width: 44px;
+          background: linear-gradient(90deg, rgba(248, 250, 252, 0) 0%, #F8FAFC 100%);
+          pointer-events: none;
+          z-index: 3;
+        }
+
         .rappigas-club-premios .carousel-track {
           display: flex;
           overflow-x: auto;
           scroll-snap-type: x mandatory;
           scroll-behavior: smooth;
           gap: 16px;
-          padding: 4px 2px 14px;
+          padding: 4px 24px 14px 2px;
           margin-bottom: 24px;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
@@ -327,12 +343,12 @@ export default function ClubRappipuntosPremios() {
         }
 
         .rappigas-club-premios .card-title {
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 700;
           color: #0F172A;
           line-height: 1.3;
           margin-bottom: 6px;
-          height: 36px;
+          height: 38px;
           overflow: hidden;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -349,11 +365,11 @@ export default function ClubRappipuntosPremios() {
         }
 
         .rappigas-club-premios .card-desc {
-          font-size: 11.5px;
+          font-size: 12.5px;
           color: #64748B;
-          line-height: 1.35;
+          line-height: 1.4;
           margin-bottom: 10px;
-          height: 32px;
+          height: 35px;
           overflow: hidden;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -370,13 +386,13 @@ export default function ClubRappipuntosPremios() {
         }
 
         .rappigas-club-premios .price-orig {
-          font-size: 11px;
+          font-size: 11.5px;
           text-decoration: line-through;
           color: #94A3B8;
         }
 
         .rappigas-club-premios .price-val {
-          font-size: 12px;
+          font-size: 12.5px;
           font-weight: 700;
           color: #10B981;
         }
@@ -385,9 +401,10 @@ export default function ClubRappipuntosPremios() {
           background: #F1F5F9;
           color: #0F172A;
           font-weight: 700;
-          font-size: 12px;
-          padding: 8px 10px;
-          border-radius: 6px;
+          font-size: 13px;
+          min-height: 40px;
+          padding: 9px 12px;
+          border-radius: 8px;
           text-decoration: none;
           text-align: center;
           display: flex;
@@ -485,10 +502,13 @@ export default function ClubRappipuntosPremios() {
         }
 
         @media (max-width: 600px) {
+          .rappigas-club-premios .carousel-shell::after {
+            width: 22px;
+          }
           .rappigas-club-premios .premio-card {
-            flex: 0 0 240px;
-            width: 240px;
-            min-width: 240px;
+            flex: 0 0 264px;
+            width: 264px;
+            min-width: 264px;
           }
           .rappigas-club-premios .bottom-cta-banner {
             flex-direction: column;
@@ -606,6 +626,7 @@ export default function ClubRappipuntosPremios() {
         </div>
 
         {/* Carrusel Horizontal de 1 SOLA LÍNEA que se mueve de derecha a izquierda */}
+        <div className="carousel-shell">
         <div className="carousel-track" ref={scrollContainerRef}>
           {premiosFiltrados.length === 0 ? (
             <div className="w-full py-6 text-center text-slate-400 text-sm">
@@ -631,7 +652,7 @@ export default function ClubRappipuntosPremios() {
                       {badgeTexto}
                     </span>
                     <span className="points-pill">
-                      <i className="bi bi-star-fill text-warning"></i> {item.puntos.toLocaleString()} Pts
+                      <i className="bi bi-star-fill text-warning"></i> {String(item.puntos).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} Pts
                     </span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -668,6 +689,7 @@ export default function ClubRappipuntosPremios() {
               );
             })
           )}
+        </div>
         </div>
 
         {/* Banner Inferior Compacto: Catálogo Completo */}

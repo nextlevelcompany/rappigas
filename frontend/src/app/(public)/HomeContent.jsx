@@ -15,7 +15,7 @@ import GuiaCrearCuentaSection from "./_inicio/HowToCreateAccount";
 
 const HomeContent = () => {
     return (
-        <main className="home-page1" id="pagina-inicio">
+        <div className="home-page1" id="pagina-inicio">
             {/* 1. SECCIÓN HERO: Slider Principal con Pedidos y Promociones */}
             <section id="inicio-hero" aria-label="Slider Principal RappiGas">
                 <HeroSliderSection bgImg="/assets/img/bg/hero1-bg.png" />
@@ -50,7 +50,7 @@ const HomeContent = () => {
             <section id="inicio-guia-crear-cuenta" aria-label="Guía para Crear Cuenta en la App">
                 <GuiaCrearCuentaSection />
             </section>
-        </main>
+        </div>
     );
 };
 

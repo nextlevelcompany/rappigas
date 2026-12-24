@@ -50,15 +50,15 @@ const HomeSobreNosotros = ({
 }) => {
   return (
     <section
-      className="py-24 sm:py-32 lg:py-40 bg-white font-sans overflow-hidden"
+      className="bg-white font-sans overflow-hidden"
       id="inicio-sobre-rappigas"
       style={{
-        paddingTop: '100px',
-        paddingBottom: '100px',
+        paddingTop: 'clamp(44px, 6vw, 84px)',
+        paddingBottom: 'clamp(44px, 6vw, 84px)',
       }}
       suppressHydrationWarning
     >
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
 
           {/* ========================================================================= */}

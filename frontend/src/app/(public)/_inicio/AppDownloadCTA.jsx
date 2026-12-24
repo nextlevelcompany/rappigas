@@ -269,21 +269,21 @@ export default function AppDownloadCTA() {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          background: #0A2540;
+          background: linear-gradient(135deg, #FF5722 0%, #D84315 100%);
           color: #FFFFFF;
-          padding: 12px 24px;
-          border-radius: 6px;
+          padding: 13px 26px;
+          border-radius: 10px;
           font-size: 14.5px;
-          font-weight: 700;
+          font-weight: 800;
           text-decoration: none;
-          box-shadow: 0 6px 16px rgba(10, 37, 64, 0.18);
+          box-shadow: 0 8px 20px rgba(216, 67, 21, 0.28);
           transition: all 0.2s ease;
         }
 
         .rappigas-rewards-section .btn-rewards-main:hover {
-          background: #113A63;
+          background: linear-gradient(135deg, #F4511E 0%, #BF360C 100%);
           transform: translateY(-2px);
-          box-shadow: 0 10px 22px rgba(10, 37, 64, 0.26);
+          box-shadow: 0 12px 24px rgba(216, 67, 21, 0.36);
           color: #FFFFFF;
         }
 
@@ -562,7 +562,7 @@ export default function AppDownloadCTA() {
 
             {/* Botón Principal */}
             <div className="action-cta-wrap">
-              <Link href="/nosotros" className="btn-rewards-main">
+              <Link href="/premios/catalogo" className="btn-rewards-main">
                 <span>Conoce el Catálogo de Premios</span>
                 <i className="bi bi-arrow-right"></i>
               </Link>

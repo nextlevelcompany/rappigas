@@ -145,13 +145,15 @@ export default function HowToCreateAccount() {
         }
 
         .rappigas-how-to-section .play-store-btn {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 12px;
+          width: fit-content;
+          max-width: 100%;
           background: #0A2540;
           border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 6px;
-          padding: 10px 18px;
+          border-radius: 10px;
+          padding: 11px 20px;
           text-decoration: none;
           color: #FFFFFF;
           box-shadow: 0 6px 16px rgba(10, 37, 64, 0.18);
@@ -438,41 +440,45 @@ export default function HowToCreateAccount() {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          background: #0A2540;
+          background: linear-gradient(135deg, #FF5722 0%, #D84315 100%);
           color: #FFFFFF;
-          padding: 14px 26px;
-          border-radius: 6px;
+          padding: 14px 28px;
+          border-radius: 10px;
           font-size: 15px;
           font-weight: 800;
           text-decoration: none;
-          box-shadow: 0 8px 20px rgba(10, 37, 64, 0.22);
+          box-shadow: 0 8px 20px rgba(216, 67, 21, 0.28);
           white-space: nowrap;
           transition: all 0.25s ease;
         }
 
         .rappigas-how-to-section .step4-cta-btn:hover {
-          background: #113A63;
+          background: linear-gradient(135deg, #F4511E 0%, #BF360C 100%);
           color: #FFFFFF;
           transform: translateY(-2px);
-          box-shadow: 0 12px 26px rgba(10, 37, 64, 0.3);
+          box-shadow: 0 12px 26px rgba(216, 67, 21, 0.36);
         }
 
         /* Responsividad */
         @media (max-width: 991px) {
           .rappigas-how-to-section {
-            padding: 60px 18px;
+            padding: 48px 18px;
+          }
+          .rappigas-how-to-section .header-block {
+            margin-bottom: 34px;
           }
           .rappigas-how-to-section .steps-grid {
             grid-template-columns: 1fr;
-            gap: 22px;
+            gap: 18px;
           }
           .rappigas-how-to-section .step4-full-card {
-            padding: 24px 20px;
+            padding: 22px 18px;
             flex-direction: column;
             align-items: flex-start;
           }
           .rappigas-how-to-section .step4-content-left {
-            gap: 16px;
+            gap: 14px;
+            min-width: 0;
           }
           .rappigas-how-to-section .step4-cta-btn {
             width: 100%;
