@@ -748,8 +748,8 @@ export default function ProductosContent() {
         ? { lat: emp.latitud, lng: emp.longitud }
         : obtenerCoordenadasDistribuidora(emp, latitud, longitud, idx, fuente.length);
       const distKm = calcularDistanciaKm(latitud, longitud, coords.lat, coords.lng);
-      const tiempoMin = Math.max(15, Math.round(distKm * 6 + 12));
-      const tiempoMax = Math.max(25, Math.round(distKm * 6 + 22));
+      const tiempoMin = Math.min(60, Math.max(15, Math.round(distKm * 6 + 12)));
+      const tiempoMax = Math.min(75, Math.max(25, Math.round(distKm * 6 + 22)));
       return {
         ...emp,
         latitud: coords.lat,
@@ -999,9 +999,9 @@ export default function ProductosContent() {
   return (
     <div className="rg-store-page w-full">
       {/* --------------------------------------------------------------------- */}
-      {/* 1. BANNER FULL-WIDTH LIMPIO (OCULTO EN MÓVIL CUANDO ESTÁ EL MAPA)     */}
+      {/* 1. BANNER FULL-WIDTH LIMPIO (OCULTO EN MÓVIL ESTILO APP UBER EATS)    */}
       {/* --------------------------------------------------------------------- */}
-      <div className={`rg-store-hero ${vistaPrincipal === 'mapa' ? 'hidden lg:block' : ''}`}>
+      <div className="rg-store-hero hidden lg:block">
         <div className="rg-store-hero-inner">
           <div className="rg-store-hero-content">
             <h1>
@@ -1526,10 +1526,10 @@ export default function ProductosContent() {
 
           {/* VISTA DE TIENDA DEL DISTRIBUIDOR (ESTILO UBER EATS — 1 SOLO GRID SIN ESPACIO VACÍO) */}
           {vistaPrincipal === 'catalogo' && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* COLUMNA IZQUIERDA UNIFICADA: Info tienda + Categorías + Marcas */}
-                <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-[108px]">
+            <div className="bg-white lg:rounded-2xl lg:border lg:border-slate-200/80 lg:shadow-xs px-3 pt-2 pb-4 sm:px-5 lg:p-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+                {/* COLUMNA IZQUIERDA UNIFICADA (SOLO LAPTOP >= lg) */}
+                <aside className="hidden lg:block lg:col-span-3 space-y-5 lg:sticky lg:top-[108px]">
                   <div className="space-y-2 pb-4 border-b border-slate-100">
                     <h2 className="text-xl font-black text-[#000365] leading-tight tracking-tight">
                       {distribuidoraSeleccionada?.nombreComercial || `Solgas Express ${distritoSeleccionado}`}
@@ -1604,25 +1604,115 @@ export default function ProductosContent() {
                 </aside>
 
                 {/* COLUMNA DERECHA UNIFICADA: Portada + Buscador + Barra Info + Productos */}
-                <div className="lg:col-span-9 space-y-4">
+                <div className="lg:col-span-9 space-y-3.5 lg:space-y-4">
                   {/* Portada horizontal */}
-                  <div className="relative w-full h-40 sm:h-48 rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-r from-[#000365] via-[#000480] to-[#1456B8]">
+                  <div className="relative w-full h-36 sm:h-44 lg:h-48 rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-r from-[#000365] via-[#000480] to-[#1456B8]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/assets/img/work/work-img2.png"
                       alt={distribuidoraSeleccionada?.nombreComercial || 'RappiGas Delivery'}
                       className="w-full h-full object-cover object-[50%_22%] opacity-85"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-                    <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#000365] text-[11px] font-extrabold shadow-sm inline-flex items-center gap-1.5">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+                    {/* Botón flotante volver al mapa (SOLO MÓVIL) */}
+                    <button
+                      type="button"
+                      onClick={() => setVistaPrincipal('mapa')}
+                      aria-label="Volver al mapa de distribuidores"
+                      className="lg:hidden absolute top-3 left-3 size-9 rounded-full bg-white/95 backdrop-blur-xs text-black shadow-md flex items-center justify-center active:scale-95 transition cursor-pointer"
+                    >
+                      <ArrowRight className="w-4 h-4 rotate-180" />
+                    </button>
+                    <div className="absolute top-3 right-3 px-2.5 lg:px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#000365] text-[10.5px] lg:text-[11px] font-extrabold shadow-sm inline-flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Distribuidor Autorizado</span>
+                      <span>Autorizado</span>
                     </div>
-                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">
+                    <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full shadow-xs">
                         <span className="w-1.5 h-1.5 rounded-full bg-white" />
                         Abierto ahora · {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
                       </span>
+                    </div>
+                  </div>
+
+                  {/* CABECERA COMPACTA DE TIENDA + FILTROS HORIZONTALES (SOLO MÓVIL < lg) */}
+                  <div className="lg:hidden space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-[19px] font-black text-[#000365] leading-tight tracking-tight truncate">
+                          {distribuidoraSeleccionada?.nombreComercial || `Solgas Express ${distritoSeleccionado}`}
+                        </h2>
+                        <p className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                          {distribuidoraSeleccionada?.direccionFiscal || `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setVistaPrincipal('mapa')}
+                        className="h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-[#000365] text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        Cambiar
+                      </button>
+                    </div>
+
+                    {/* Resumen rápido estilo Uber Eats */}
+                    <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/70 py-2 text-center">
+                      <div className="px-1">
+                        <div className="text-[12px] font-extrabold text-[#000365]">S/ 0.00</div>
+                        <div className="text-[10px] text-slate-500">Envío</div>
+                      </div>
+                      <div className="px-1">
+                        <div className="text-[12px] font-extrabold text-[#000365]">
+                          {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
+                        </div>
+                        <div className="text-[10px] text-slate-500">Entrega</div>
+                      </div>
+                      <div className="px-1">
+                        <div className="text-[12px] font-extrabold text-emerald-700">10 kg</div>
+                        <div className="text-[10px] text-slate-500">Peso exacto</div>
+                      </div>
+                    </div>
+
+                    {/* Categorías en tabs horizontales deslizables */}
+                    <div className="flex gap-1.5 overflow-x-auto pb-0.5 -mx-3 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {[
+                        { id: 'TODOS', label: 'Todos' },
+                        { id: 'GLP_10KG', label: '10 kg' },
+                        { id: 'GLP_15KG', label: '15 kg' },
+                        { id: 'GLP_45KG', label: '45 kg' },
+                        { id: 'VALVULA_ACCESORIO', label: 'Accesorios' },
+                      ].map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setFiltroTipoGas(cat.id)}
+                          className={`h-8 px-3.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                            filtroTipoGas === cat.id
+                              ? 'bg-black text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Marcas en chips horizontales deslizables */}
+                    <div className="flex gap-1.5 overflow-x-auto pb-0.5 -mx-3 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {['TODAS', 'Solgas', 'Primax Gas', 'Zeta Gas', 'Llama Gas', 'RappiGas'].map((marca) => (
+                        <button
+                          key={marca}
+                          type="button"
+                          onClick={() => setFiltroMarca(marca)}
+                          className={`h-7 px-3 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 border transition cursor-pointer ${
+                            filtroMarca === marca
+                              ? 'border-[#000365] bg-[#000365] text-white'
+                              : 'border-slate-200 bg-white text-slate-600'
+                          }`}
+                        >
+                          {marca}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -1649,8 +1739,8 @@ export default function ProductosContent() {
                     </div>
                   </div>
 
-                  {/* Barra horizontal de delivery / tiempo */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-2.5 bg-white">
+                  {/* Barra horizontal de delivery / tiempo (SOLO LAPTOP >= lg) */}
+                  <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-2.5 bg-white">
                     <div className="inline-flex items-center rounded-full bg-slate-100 p-1 text-xs font-bold">
                       <span className="px-3.5 py-1 rounded-full bg-white text-[#000365] shadow-2xs">
                         Delivery
