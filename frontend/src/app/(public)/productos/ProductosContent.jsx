@@ -1251,121 +1251,143 @@ export default function ProductosContent() {
         {/* COLUMNA PRINCIPAL */}
         <div className="space-y-4">
 
-          {/* VISTA DE MAPA + LISTA EN 2 COLUMNAS (estilo Airbnb / Rappi) */}
+          {/* VISTA DE BUSCADOR DE DISTRIBUIDORES (ESTILO STORE LOCATOR) */}
           {vistaPrincipal === 'mapa' && (
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-200">
-                    <MapPin className="w-5 h-5 text-orange-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-black text-sm text-[#000365] truncate">
-                      Distribuidores en {distritoSeleccionado}, {provinciaSeleccionada}
-                    </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Elige un distribuidor de la lista o directo en el mapa para ver sus balones.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setVistaPrincipal('catalogo')}
-                  className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  Ver Tienda →
-                </button>
-              </div>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in duration-150">
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                {/* COLUMNA IZQUIERDA: Buscador integrado + Lista de distribuidores */}
+                <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white lg:h-[540px]">
+                  {/* Barra de búsqueda integrada arriba */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleBuscarDireccion(e);
+                      setUbicacionConfirmada(true);
+                    }}
+                    className="p-3.5 border-b border-slate-100 flex items-center gap-2 shrink-0"
+                  >
+                    <div className="relative flex-1 min-w-0">
+                      <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={direccionExacta}
+                        onChange={(e) => setDireccionExacta(e.target.value)}
+                        placeholder={`${distritoSeleccionado}, ${provinciaSeleccionada}`}
+                        className="w-full h-10 pl-9 pr-3 rounded-lg bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-slate-300 text-xs font-semibold text-[#000365] placeholder:text-slate-500 focus:outline-hidden transition"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={buscandoDireccion}
+                      className="h-10 px-4 rounded-lg bg-[#000365] hover:bg-[#000480] disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer"
+                    >
+                      {buscandoDireccion ? '...' : 'Buscar'}
+                    </button>
+                  </form>
 
-              {/* Grid de 2 columnas: Izquierda Lista / Derecha Mapa Completo */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* Columna Izquierda: Lista compacta de distribuidores */}
-                <div className="lg:col-span-5 flex flex-col gap-2.5 lg:max-h-[460px] lg:overflow-y-auto lg:pr-1">
-                  <div className="flex items-center justify-between text-[11px] px-0.5">
-                    <span className="font-extrabold text-[#000365] uppercase tracking-wider flex items-center gap-1.5">
-                      <Store className="w-3.5 h-3.5 text-orange-600" />
-                      <span>{distribuidorasMapa.length} disponibles</span>
-                    </span>
-                    <span className="text-slate-400 font-medium">Ordenados por cercanía</span>
-                  </div>
+                  {/* Lista vertical scrolleable de tiendas */}
+                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                    {distribuidorasMapa.map((dist, idx) => {
+                      const esSeleccionado = dist.publicId === distribuidoraSeleccionada?.publicId;
+                      const thumbSrc =
+                        idx % 3 === 0
+                          ? '/products/balon-10kg-premium.png'
+                          : idx % 3 === 1
+                          ? '/products/balon-10kg-solgas.png'
+                          : '/products/balon-10kg-rosca.png';
+                      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${dist.latitud},${dist.longitud}`;
 
-                  {distribuidorasMapa.map((dist) => {
-                    const esSeleccionado = dist.publicId === distribuidoraSeleccionada?.publicId;
+                      return (
+                        <div
+                          key={dist.publicId}
+                          onClick={() => {
+                            seleccionManualEmpresaRef.current = true;
+                            setDistribuidoraSeleccionada(dist);
+                            guardarEmpresaSeleccionada(dist);
+                          }}
+                          className={`relative p-4 cursor-pointer transition-colors ${
+                            esSeleccionado
+                              ? 'bg-[#FF5722]/10 border-l-4 border-l-[#FF5722]'
+                              : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5">
+                            {/* Miniatura cuadrada */}
+                            <div
+                              className={`w-16 h-16 rounded-xl shrink-0 overflow-hidden border flex items-center justify-center p-1.5 ${
+                                esSeleccionado
+                                  ? 'bg-white border-[#FF5722]/40 shadow-xs'
+                                  : 'bg-slate-50 border-slate-200'
+                              }`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={thumbSrc}
+                                alt={dist.nombreComercial}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
 
-                    return (
-                      <div
-                        key={dist.publicId}
-                        onClick={() => {
-                          seleccionManualEmpresaRef.current = true;
-                          setDistribuidoraSeleccionada(dist);
-                          guardarEmpresaSeleccionada(dist);
-                          setVistaPrincipal('catalogo');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className={`p-3.5 rounded-xl border text-xs cursor-pointer transition-all flex flex-col justify-between gap-2.5 ${
-                          esSeleccionado
-                            ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-300 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-slate-50/80'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              {dist.tiempoMin}-{dist.tiempoMax} min
-                            </span>
-                            {esSeleccionado ? (
-                              <span className="text-[9.5px] font-extrabold bg-[#000480] text-white px-2 py-0.5 rounded-full">
-                                ✓ Seleccionado
-                              </span>
-                            ) : (
-                              typeof dist.distanciaKm === 'number' && (
-                                <span className="text-[10.5px] font-semibold text-slate-400">
-                                  a {dist.distanciaKm.toFixed(1)} km
-                                </span>
-                              )
-                            )}
+                            {/* Contenido */}
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h5 className="font-extrabold text-[#000365] text-[13.5px] leading-snug line-clamp-1">
+                                  {dist.nombreComercial}
+                                </h5>
+                                {typeof dist.distanciaKm === 'number' && (
+                                  <span className="text-[11.5px] font-bold text-[#000365] whitespace-nowrap shrink-0">
+                                    {dist.distanciaKm.toFixed(1)} km
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-[11.5px] text-slate-500 line-clamp-2 leading-snug">
+                                {dist.direccionFiscal} · {dist.tiempoMin}-{dist.tiempoMax} min
+                              </p>
+
+                              {/* 2 botones pill estilo store locator */}
+                              <div className="flex flex-wrap items-center gap-2 pt-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    seleccionManualEmpresaRef.current = true;
+                                    setDistribuidoraSeleccionada(dist);
+                                    guardarEmpresaSeleccionada(dist);
+                                    setVistaPrincipal('catalogo');
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                  }}
+                                  className={`h-8 px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer whitespace-nowrap ${
+                                    esSeleccionado
+                                      ? 'bg-[#000365] hover:bg-[#000480] text-white border-[#000365]'
+                                      : 'bg-white hover:bg-slate-100 text-[#000365] border-slate-300'
+                                  }`}
+                                >
+                                  <Store className="w-3.5 h-3.5" />
+                                  <span>Ver tienda</span>
+                                </button>
+
+                                <a
+                                  href={gmapsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="h-8 px-3 rounded-full bg-white hover:bg-slate-100 text-[#000365] border border-slate-300 text-[11px] font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                                >
+                                  <Navigation className="w-3 h-3" />
+                                  <span>Cómo llegar</span>
+                                </a>
+                              </div>
+                            </div>
                           </div>
-
-                          <h5 className="font-extrabold text-[#000365] text-[13.5px] line-clamp-1 pt-0.5">
-                            {dist.nombreComercial}
-                          </h5>
-
-                          <p className="text-[11px] text-slate-500 line-clamp-1">
-                            {dist.direccionFiscal}
-                          </p>
                         </div>
-
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                          <span className="text-[10px] text-slate-400 font-mono truncate">
-                            RUC {dist.ruc}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              seleccionManualEmpresaRef.current = true;
-                              setDistribuidoraSeleccionada(dist);
-                              guardarEmpresaSeleccionada(dist);
-                              setVistaPrincipal('catalogo');
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            className={`text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 ${
-                              esSeleccionado
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                : 'bg-orange-600 hover:bg-orange-700 text-white'
-                            }`}
-                          >
-                            {esSeleccionado ? 'Ir a su tienda →' : 'Elegir tienda →'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Columna Derecha: Mapa interactivo completo */}
-                <div className="lg:col-span-7 w-full h-[360px] sm:h-[420px] lg:h-[460px] rounded-xl overflow-hidden border border-slate-200 shadow-inner relative">
+                {/* COLUMNA DERECHA: Mapa full-bleed con tarjeta flotante de la tienda elegida */}
+                <div className="lg:col-span-7 relative w-full h-[400px] sm:h-[460px] lg:h-[540px] bg-slate-100">
                   <MapaCoberturaDistribuidores
                     latCliente={latitud}
                     lngCliente={longitud}
@@ -1384,6 +1406,71 @@ export default function ProductosContent() {
                     permitirMoverCliente={true}
                     onCambiarUbicacionCliente={handleCambiarUbicacionMapa}
                   />
+
+                  {/* Botón flotante "Mi ubicación actual" abajo a la izquierda */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleUsarGps();
+                      setUbicacionConfirmada(true);
+                    }}
+                    disabled={obteniendoGps}
+                    className="absolute bottom-3 left-3 z-[450] h-9 px-3 rounded-lg bg-white hover:bg-slate-50 text-[#000365] border border-slate-200 shadow-md text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Navigation className={`w-3.5 h-3.5 text-[#FF5722] ${obteniendoGps ? 'animate-spin' : ''}`} />
+                    <span>{obteniendoGps ? 'Ubicando...' : 'Ir a mi ubicación'}</span>
+                  </button>
+
+                  {/* Tarjeta flotante del distribuidor seleccionado (estilo H&M popup en el mapa) */}
+                  {distribuidoraSeleccionada && (
+                    <div className="hidden sm:flex items-start gap-3 absolute top-3 left-3 z-[450] w-[320px] max-w-[calc(100%-24px)] bg-white rounded-xl border border-slate-200/90 shadow-xl p-3">
+                      <div className="w-14 h-14 rounded-lg bg-slate-50 border border-slate-200 shrink-0 flex items-center justify-center p-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/products/balon-10kg-premium.png"
+                          alt={distribuidoraSeleccionada.nombreComercial}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h6 className="font-extrabold text-[#000365] text-xs line-clamp-1">
+                            {distribuidoraSeleccionada.nombreComercial}
+                          </h6>
+                          {typeof distribuidoraSeleccionada.distanciaKm === 'number' && (
+                            <span className="text-[10.5px] font-bold text-slate-600 whitespace-nowrap shrink-0">
+                              {distribuidoraSeleccionada.distanciaKm.toFixed(1)} km
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-slate-500 line-clamp-1">
+                          {distribuidoraSeleccionada.direccionFiscal}
+                        </p>
+                        <div className="flex items-center gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVistaPrincipal('catalogo');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="h-7 px-2.5 rounded-full bg-[#FF5722] hover:bg-[#E64A19] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Store className="w-3 h-3" />
+                            <span>Ver tienda</span>
+                          </button>
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${distribuidoraSeleccionada.latitud},${distribuidoraSeleccionada.longitud}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="h-7 px-2.5 rounded-full bg-white hover:bg-slate-100 text-[#000365] border border-slate-300 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <Navigation className="w-3 h-3" />
+                            <span>Cómo llegar</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

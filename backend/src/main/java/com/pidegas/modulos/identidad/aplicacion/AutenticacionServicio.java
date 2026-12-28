@@ -13,6 +13,8 @@ import com.pidegas.modulos.auditoria.dominio.TipoEventoAuditoria;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -68,15 +70,34 @@ public class AutenticacionServicio {
 
         String refreshToken = jwtServicio.generarRefreshToken(usuario.getEmail());
 
-        auditoriaServicio.registrarEvento(
-                usuario.getId(),
-                null,
-                TipoEventoAuditoria.REGISTRO_CLIENTE,
-                "Cliente registrado exitosamente: " + usuario.getEmail(),
-                null,
-                null,
-                null
-        );
+        final Long usuarioIdCreado = usuario.getId();
+        final String emailCreado = usuario.getEmail();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    auditoriaServicio.registrarEvento(
+                            usuarioIdCreado,
+                            null,
+                            TipoEventoAuditoria.REGISTRO_CLIENTE,
+                            "Cliente registrado exitosamente: " + emailCreado,
+                            null,
+                            null,
+                            null
+                    );
+                }
+            });
+        } else {
+            auditoriaServicio.registrarEvento(
+                    usuarioIdCreado,
+                    null,
+                    TipoEventoAuditoria.REGISTRO_CLIENTE,
+                    "Cliente registrado exitosamente: " + emailCreado,
+                    null,
+                    null,
+                    null
+            );
+        }
 
         return new RespuestaAutenticacionDto(
                 accessToken,
