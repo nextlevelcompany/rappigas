@@ -331,15 +331,41 @@ export async function geocodificarInversaPeru(
     const data = await res.json();
     if (data && data.display_name) {
       const addr = data.address || {};
-      const calle = addr.road || addr.pedestrian || addr.suburb || "";
+      const calle = addr.road || addr.pedestrian || addr.residential || addr.suburb || "";
       const numero = addr.house_number ? ` ${addr.house_number}` : "";
-      const distrito = addr.city_district || addr.suburb || addr.town || addr.village || "";
-      const textoCorto = [calle + numero, distrito].filter(Boolean).join(", ");
+
+      // En Perú (Nominatim), muchos distritos de Lima vienen en addr.county (ej. "Lurigancho", "Miraflores")
+      const rawDistrito =
+        addr.city_district ||
+        addr.suburb ||
+        addr.town ||
+        addr.municipality ||
+        addr.village ||
+        addr.county ||
+        "";
+      const distritoLimpio = rawDistrito
+        .replace(/^Distrito de\s+/i, "")
+        .replace(/^Provincia de\s+/i, "")
+        .trim();
+
+      // Provincia real (evitar repetir el distrito como provincia)
+      const rawProvincia =
+        (addr.city && addr.city.toLowerCase() !== distritoLimpio.toLowerCase() ? addr.city : "") ||
+        addr.state_district ||
+        addr.region ||
+        addr.state ||
+        "";
+      const provinciaLimpia = rawProvincia
+        .replace(/^Provincia de\s+/i, "")
+        .replace(/\s+Metropolitana$/i, "")
+        .trim();
+
+      const textoCorto = [calle + numero, distritoLimpio].filter(Boolean).join(", ");
       return {
         direccion: textoCorto || data.display_name,
-        distrito: addr.city_district || addr.suburb || addr.town || addr.municipality,
-        provincia: addr.county || addr.city,
-        departamento: addr.state,
+        distrito: distritoLimpio || undefined,
+        provincia: provinciaLimpia || undefined,
+        departamento: addr.state || undefined,
       };
     }
   } catch (err) {

@@ -1,832 +1,155 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useUIThemeStore } from '@/store/ui-theme.store';
+import './rappigas-chrome.css';
 
 export default function FooterPrincipal() {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const {
-    customWebLogoUrl,
-    customWebLogoHeight,
-    customLogoUrl,
-    customLogoHeight,
-    loadTheme,
-  } = useUIThemeStore();
-
-  useEffect(() => {
-    loadTheme();
-  }, [loadTheme]);
-
-  const webLogo = customWebLogoUrl || customLogoUrl || '/assets/img/logo/Logo_rappi_gas.png';
-  const footerLogoHeight = customWebLogoHeight || customLogoHeight || 40;
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (email && email.includes('@')) {
-      setSubscribed(true);
-      setTimeout(() => setSubscribed(false), 5000);
-      setEmail('');
-    }
-  };
-
   return (
-    <footer className="rappigas-main-footer" id="contacto" suppressHydrationWarning>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .rappigas-main-footer {
-          background-color: #0B132B;
-          color: #94A3B8;
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-          position: relative;
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .rappigas-main-footer .footer-container {
-          width: 100%;
-          max-width: 1320px;
-          margin-left: auto;
-          margin-right: auto;
-          padding: 48px 15px 28px;
-          box-sizing: border-box;
-        }
-
-        /* ========================================================= */
-        /* FRANJA DE SERVICIO SUPERIOR (SOLIDA, SIN DEGRADADO)       */
-        /* ========================================================= */
-        .rappigas-main-footer .service-strip {
-          background-color: #111D42;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 8px;
-          padding: 18px 24px;
-          margin-bottom: 28px;
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 20px;
-        }
-
-        .rappigas-main-footer .service-strip-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .rappigas-main-footer .service-strip-icon {
-          width: 40px;
-          height: 40px;
-          border-radius: 6px;
-          background-color: rgba(255, 87, 34, 0.12);
-          color: #FF5722;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 19px;
-          flex-shrink: 0;
-        }
-
-        .rappigas-main-footer .service-strip-icon.green {
-          background-color: rgba(16, 185, 129, 0.12);
-          color: #10B981;
-        }
-
-        .rappigas-main-footer .service-strip-icon.blue {
-          background-color: rgba(59, 130, 246, 0.12);
-          color: #3B82F6;
-        }
-
-        .rappigas-main-footer .service-strip-icon.yellow {
-          background-color: rgba(245, 158, 11, 0.12);
-          color: #F59E0B;
-        }
-
-        .rappigas-main-footer .service-strip-title {
-          font-size: 13.5px;
-          font-weight: 700;
-          color: #FFFFFF;
-          margin: 0;
-          line-height: 1.25;
-        }
-
-        .rappigas-main-footer .service-strip-desc {
-          font-size: 12px;
-          color: #94A3B8;
-          margin: 2px 0 0;
-        }
-
-        /* ========================================================= */
-        /* FRANJA DESTACADA: PROMOCIONES VIP & DESCARGA APP          */
-        /* ========================================================= */
-        .rappigas-main-footer .promo-app-strip {
-          display: grid;
-          grid-template-columns: 1.35fr 1fr;
-          gap: 24px;
-          margin-bottom: 40px;
-        }
-
-        .rappigas-main-footer .promo-card,
-        .rappigas-main-footer .app-card {
-          background-color: #111D42;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 10px;
-          padding: 24px 26px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          position: relative;
-          transition: border-color 0.25s ease, transform 0.25s ease;
-        }
-
-        .rappigas-main-footer .promo-card:hover,
-        .rappigas-main-footer .app-card:hover {
-          border-color: rgba(255, 87, 34, 0.35);
-        }
-
-        .rappigas-main-footer .promo-header-tag {
-          font-size: 11.5px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          color: #FF5722;
-          text-transform: uppercase;
-          display: inline-flex;
-          align-items: center;
-          margin-bottom: 8px;
-        }
-
-        .rappigas-main-footer .app-header-tag {
-          font-size: 11.5px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          color: #10B981;
-          text-transform: uppercase;
-          display: inline-flex;
-          align-items: center;
-          margin-bottom: 8px;
-        }
-
-        .rappigas-main-footer .promo-title,
-        .rappigas-main-footer .app-title {
-          font-size: 17.5px;
-          font-weight: 700;
-          color: #FFFFFF;
-          margin: 0 0 6px 0;
-          line-height: 1.3;
-        }
-
-        .rappigas-main-footer .promo-desc,
-        .rappigas-main-footer .app-desc {
-          font-size: 13.5px;
-          color: #94A3B8;
-          margin: 0 0 16px 0;
-          line-height: 1.45;
-        }
-
-        .rappigas-main-footer .promo-form {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-          flex-wrap: wrap;
-        }
-
-        .rappigas-main-footer .promo-input-group {
-          position: relative;
-          flex: 1;
-          min-width: 220px;
-        }
-
-        .rappigas-main-footer .promo-input-icon {
-          position: absolute;
-          left: 14px;
-          top: 50%;
-          transform: translateY(-50%);
-          color: #64748B;
-          font-size: 15px;
-        }
-
-        .rappigas-main-footer .promo-input {
-          width: 100%;
-          background-color: #0B132B;
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 8px;
-          padding: 10px 14px 10px 38px;
-          color: #FFFFFF;
-          font-size: 13.5px;
-          outline: none;
-          transition: all 0.2s ease;
-          box-sizing: border-box;
-        }
-
-        .rappigas-main-footer .promo-input:focus {
-          border-color: #FF5722;
-          box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.2);
-          background-color: #0E1838;
-        }
-
-        .rappigas-main-footer .promo-input::placeholder {
-          color: #64748B;
-        }
-
-        .rappigas-main-footer .promo-btn {
-          background-color: #FF5722;
-          color: #FFFFFF;
-          border: none;
-          border-radius: 8px;
-          padding: 10px 20px;
-          font-size: 13.5px;
-          font-weight: 700;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.2s ease;
-          white-space: nowrap;
-        }
-
-        .rappigas-main-footer .promo-btn:hover {
-          background-color: #E64A19;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 14px rgba(255, 87, 34, 0.35);
-        }
-
-        .rappigas-main-footer .promo-success-msg {
-          margin-top: 10px;
-          font-size: 12.5px;
-          color: #4ADE80;
-          display: flex;
-          align-items: center;
-        }
-
-        .rappigas-main-footer .app-badge-wrapper {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .rappigas-main-footer .google-play-btn {
-          display: inline-block;
-          line-height: 0;
-          transition: transform 0.2s ease, opacity 0.2s ease;
-          border-radius: 8px;
-        }
-
-        .rappigas-main-footer .google-play-btn:hover {
-          transform: translateY(-2px);
-          opacity: 0.92;
-        }
-
-        .rappigas-main-footer .google-play-img {
-          height: 44px;
-          width: auto;
-          display: block;
-        }
-
-        /* ========================================================= */
-        /* CUERPO DE ENLACES (5 COLUMNAS ESTRUCTURADAS)              */
-        /* ========================================================= */
-        .rappigas-main-footer .footer-grid {
-          display: grid;
-          grid-template-columns: 1.4fr 1fr 1fr 1fr 1.1fr;
-          gap: 36px;
-          padding-bottom: 40px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        /* Columna 1: Marca & Confianza */
-        .rappigas-main-footer .brand-block {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-        }
-
-        .rappigas-main-footer .brand-logo-img {
-          max-height: 50px;
-          width: auto;
-          object-fit: contain;
-          display: block;
-        }
-
-        .rappigas-main-footer .brand-description {
-          font-size: 13.5px;
-          line-height: 1.55;
-          color: #94A3B8;
-          margin: 0;
-        }
-
-        .rappigas-main-footer .payment-methods {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          flex-wrap: wrap;
-          margin-top: 4px;
-        }
-
-        .rappigas-main-footer .pay-badge {
-          background-color: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          color: #CBD5E1;
-          font-size: 11px;
-          font-weight: 600;
-          padding: 3px 8px;
-          border-radius: 4px;
-        }
-
-        .rappigas-main-footer .pay-badge.yape {
-          color: #C084FC;
-          background-color: rgba(140, 82, 255, 0.12);
-          border-color: rgba(140, 82, 255, 0.3);
-        }
-
-        .rappigas-main-footer .pay-badge.plin {
-          color: #38BDF8;
-          background-color: rgba(0, 209, 255, 0.12);
-          border-color: rgba(0, 209, 255, 0.3);
-        }
-
-        /* Columnas de Navegación */
-        .rappigas-main-footer .column-heading {
-          font-size: 12.5px;
-          font-weight: 800;
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-          color: #FFFFFF;
-          margin-bottom: 16px;
-        }
-
-        .rappigas-main-footer .links-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .rappigas-main-footer .links-list a {
-          font-size: 13.5px;
-          color: #94A3B8;
-          text-decoration: none;
-          transition: all 0.2s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .rappigas-main-footer .links-list a:hover {
-          color: #FF5722;
-          transform: translateX(3px);
-        }
-
-        .rappigas-main-footer .tag-badge {
-          font-size: 10px;
-          font-weight: 700;
-          padding: 1px 6px;
-          border-radius: 4px;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
-          background-color: rgba(255, 87, 34, 0.15);
-          color: #FF5722;
-        }
-
-        /* Tarjeta Libro de Reclamaciones */
-        .rappigas-main-footer .reclamaciones-card {
-          margin-top: 14px;
-          background-color: #111D42;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
-          padding: 12px 14px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          text-decoration: none;
-          color: #FFFFFF;
-          transition: all 0.2s ease;
-        }
-
-        .rappigas-main-footer .reclamaciones-card:hover {
-          background-color: #172554;
-          border-color: #FFB020;
-          transform: translateY(-2px);
-        }
-
-        .rappigas-main-footer .reclamaciones-card i {
-          font-size: 24px;
-          color: #FFB020;
-          flex-shrink: 0;
-        }
-
-        .rappigas-main-footer .reclamaciones-card .rec-title {
-          font-size: 12.5px;
-          font-weight: 700;
-          line-height: 1.2;
-          color: #FFFFFF;
-        }
-
-        .rappigas-main-footer .reclamaciones-card .rec-sub {
-          font-size: 11px;
-          color: #94A3B8;
-          margin-top: 2px;
-        }
-
-        /* ========================================================= */
-        /* SUB-FOOTER INFERIOR                                       */
-        /* ========================================================= */
-        .rappigas-main-footer .sub-footer {
-          padding-top: 24px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 16px;
-        }
-
-        .rappigas-main-footer .copyright-label {
-          font-size: 12.5px;
-          color: #64748B;
-          margin: 0;
-        }
-
-        .rappigas-main-footer .policy-links {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-        }
-
-        .rappigas-main-footer .policy-links a {
-          font-size: 12.5px;
-          color: #64748B;
-          text-decoration: none;
-          transition: color 0.2s ease;
-        }
-
-        .rappigas-main-footer .policy-links a:hover {
-          color: #CBD5E1;
-        }
-
-        .rappigas-main-footer .social-icons-wrapper {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .rappigas-main-footer .social-btn {
-          width: 34px;
-          height: 34px;
-          border-radius: 6px;
-          background-color: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          color: #94A3B8;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 15px;
-          text-decoration: none;
-          transition: all 0.2s ease;
-        }
-
-        .rappigas-main-footer .social-btn:hover {
-          color: #FFFFFF;
-          background-color: #FF5722;
-          border-color: #FF5722;
-          transform: translateY(-2px);
-        }
-
-        /* Responsividad */
-        @media (max-width: 1080px) {
-          .rappigas-main-footer .service-strip {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          .rappigas-main-footer .promo-app-strip {
-            grid-template-columns: 1fr;
-            gap: 18px;
-          }
-          .rappigas-main-footer .footer-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 28px;
-          }
-          .rappigas-main-footer .brand-block {
-            grid-column: span 2;
-          }
-        }
-
-        @media (max-width: 640px) {
-          .rappigas-main-footer .footer-container {
-            padding: 36px 15px 20px;
-          }
-          .rappigas-main-footer .service-strip {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-          .rappigas-main-footer .promo-card,
-          .rappigas-main-footer .app-card {
-            padding: 20px 18px;
-          }
-          .rappigas-main-footer .promo-form {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .rappigas-main-footer .promo-input-group {
-            min-width: 100%;
-          }
-          .rappigas-main-footer .promo-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .rappigas-main-footer .footer-grid {
-            grid-template-columns: 1fr;
-            gap: 24px;
-          }
-          .rappigas-main-footer .brand-block {
-            grid-column: span 1;
-          }
-          .rappigas-main-footer .sub-footer {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 14px;
-          }
-        }
-      ` }} />
-
-      <div className="footer-container container">
-        {/* ========================================================= */}
-        {/* FRANJA DE SERVICIO SUPERIOR (SOLIDA, SIN DEGRADADOS)      */}
-        {/* ========================================================= */}
-        <div className="service-strip">
-          <div className="service-strip-item">
-            <div className="service-strip-icon">
-              <i className="bi bi-whatsapp"></i>
-            </div>
-            <div>
-              <h5 className="service-strip-title">977 665 554</h5>
-              <p className="service-strip-desc">Central WhatsApp 24/7</p>
-            </div>
+    <>
+      <footer className="site-footer" id="contacto">
+        <div className="footer-inner">
+          {/* 1. Centered CTA */}
+          <div className="ft-cta">
+            <h2 className="ft-cta-title">¿Listo para recibir tu balón de<br />gas hoy?</h2>
+            <p className="ft-cta-sub">Delivery gratis en 25 a 35 min con balanza digital en tu puerta.</p>
+            <Link className="ft-cta-btn" href="/productos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 3h6v3H9z" />
+                <path d="M8 6h8a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" />
+                <line x1="9" y1="21" x2="15" y2="21" />
+              </svg>
+              <span>Pedir mi balón</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </Link>
           </div>
 
-          <div className="service-strip-item">
-            <div className="service-strip-icon green">
-              <i className="bi bi-truck"></i>
-            </div>
-            <div>
-              <h5 className="service-strip-title">Delivery 100% Gratis</h5>
-              <p className="service-strip-desc">Llegamos en 25 a 35 min</p>
-            </div>
-          </div>
+          <hr className="ft-divider" />
 
-          <div className="service-strip-item">
-            <div className="service-strip-icon blue">
-              <i className="bi bi-shield-check"></i>
-            </div>
-            <div>
-              <h5 className="service-strip-title">Balanza en tu Puerta</h5>
-              <p className="service-strip-desc">Peso 100% exacto verificado</p>
-            </div>
-          </div>
-
-          <div className="service-strip-item">
-            <div className="service-strip-icon yellow">
-              <i className="bi bi-credit-card"></i>
-            </div>
-            <div>
-              <h5 className="service-strip-title">Pago Contraentrega</h5>
-              <p className="service-strip-desc">Yape, Plin, POS o Efectivo</p>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* SECCIÓN DESTACADA: PROMOCIONES VIP & DESCARGA APP          */}
-        {/* ========================================================= */}
-        <div className="promo-app-strip">
-          {/* Bloque 1: Promociones y Lista VIP */}
-          <div className="promo-card">
-            <div>
-              <div className="promo-header-tag">
-                <i className="bi bi-percent me-1"></i> PROMOCIONES
-              </div>
-              <h4 className="promo-title">Recibe descuentos exclusivos en cada balón</h4>
-              <p className="promo-desc">
-                Únete a nuestra lista VIP y recibe ofertas directas sin spam.
+          {/* 2. Brand + Five Columns */}
+          <div className="ft-grid">
+            <div className="ft-brand-col">
+              <Link className="ft-logo-link" href="/" aria-label="RappiGas Inicio">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/assets/img/logo/Logo_rappi_gas.png" alt="Logo RappiGas Perú" />
+              </Link>
+              <p className="ft-brand-desc">
+                Delivery de gas a domicilio, rápido y seguro. Peso exacto verificado, Rappipuntos y premios para tu hogar.
               </p>
-            </div>
-            <div>
-              <form onSubmit={handleSubscribe} className="promo-form">
-                <div className="promo-input-group">
-                  <i className="bi bi-envelope promo-input-icon"></i>
-                  <input
-                    type="email"
-                    required
-                    placeholder="Ingresa tu correo electrónico..."
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="promo-input"
-                  />
-                </div>
-                <button type="submit" className="promo-btn">
-                  Suscribirme <span><i className="bi bi-arrow-right"></i></span>
-                </button>
-              </form>
-              {subscribed && (
-                <div className="promo-success-msg">
-                  <i className="bi bi-check-circle-fill me-1"></i> ¡Gracias por unirte a nuestra lista VIP! Te enviaremos tus cupones directos.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Bloque 2: RappiGas App */}
-          <div className="app-card">
-            <div>
-              <div className="app-header-tag">
-                📱 RAPPIGAS APP
+              <div className="ft-socials">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z" /></svg>
+                </a>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+                </a>
+                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.82s.51.5 0 0A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z" /></svg>
+                </a>
+                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.82.42a2.5 2.5 0 0 0-1.76 1.77A26.1 26.1 0 0 0 2 12a26.1 26.1 0 0 0 .42 4.81 2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.82-.42a2.5 2.5 0 0 0 1.76-1.77A26.1 26.1 0 0 0 22 12a26.1 26.1 0 0 0-.42-4.81zM10 15V9l5.2 3-5.2 3z" /></svg>
+                </a>
+                <a href="https://wa.me/51977665554" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>
+                </a>
               </div>
-              <h4 className="app-title">Pide con balanza digital</h4>
-              <p className="app-desc">
-                Rastreo en tiempo real a tu puerta.
-              </p>
             </div>
-            <div className="app-badge-wrapper">
-              <a
-                href="https://play.google.com/store"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="google-play-btn"
-                title="DISPONIBLE EN Google Play"
-              >
-                <img
-                  src="/assets/img/app/google-play-badge.svg"
-                  alt="DISPONIBLE EN Google Play"
-                  className="google-play-img"
-                />
+
+            <div>
+              <div className="ft-col-title">RappiGas</div>
+              <ul className="ft-links">
+                <li><Link href="/nosotros">Sobre nosotros</Link></li>
+                <li><Link href="/premios">Club de premios</Link></li>
+                <li><Link href="/premios/catalogo">Catálogo de canjes</Link></li>
+                <li><Link href="/distribuidores">Afiliar distribuidora</Link></li>
+                <li><Link href="/contacto">Central de pedidos</Link></li>
+                <li><Link href="/auth/login">Mi cuenta</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="ft-col-title">Balones</div>
+              <ul className="ft-links">
+                <li><Link href="/productos">Doméstico 10 kg</Link></li>
+                <li><Link href="/productos">Premium Click-On</Link></li>
+                <li><Link href="/productos">Comercial 15 kg</Link></li>
+                <li><Link href="/productos">Comercial 45 kg</Link></li>
+                <li><Link href="/productos">Válvulas y reguladores</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="ft-col-title">Ayuda</div>
+              <ul className="ft-links">
+                <li><Link href="/contacto">Contáctanos</Link></li>
+                <li><Link href="/nosotros">Garantía de peso exacto</Link></li>
+                <li><Link href="/nosotros">Protocolos de seguridad</Link></li>
+              </ul>
+              <a className="ft-whatsapp-box" href="https://wa.me/51977665554" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                </svg>
+                <span className="ft-whatsapp-text">
+                  <small>WhatsApp</small>
+                  <span>977 665 554</span>
+                </span>
               </a>
             </div>
+
+            <div>
+              <div className="ft-col-title">Cobertura</div>
+              <ul className="ft-links">
+                <li><Link href="/cobertura">Los Olivos</Link></li>
+                <li><Link href="/cobertura">San Martín de Porres</Link></li>
+                <li><Link href="/cobertura">Comas e Independencia</Link></li>
+                <li><Link href="/cobertura">Puente Piedra</Link></li>
+                <li><Link href="/cobertura">Ver todas las zonas</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="ft-col-title">Medios de pago</div>
+              <ul className="ft-pay-list">
+                <li className="ft-pay-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
+                  <span>Yape</span>
+                </li>
+                <li className="ft-pay-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
+                  <span>Plin</span>
+                </li>
+                <li className="ft-pay-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+                  <span>POS Tarjetas</span>
+                </li>
+                <li className="ft-pay-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+                  <span>Efectivo contraentrega</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3. Bottom Legal Bar */}
+          <div className="ft-bottom">
+            <p className="ft-copy">© 2026 RappiGas Perú S.A.C. · RUC 20609876543</p>
+            <div className="ft-policies">
+              <Link href="/nosotros">Términos</Link>
+              <Link href="/nosotros">Privacidad</Link>
+              <Link href="/libro-de-reclamaciones">Libro de Reclamaciones</Link>
+            </div>
           </div>
         </div>
+      </footer>
 
-        {/* ========================================================= */}
-        {/* CUERPO DE ENLACES (5 COLUMNAS ESTRUCTURADAS)              */}
-        {/* ========================================================= */}
-        <div className="footer-grid">
-          {/* Columna 1: Marca & Resumen */}
-          <div className="brand-block">
-            <Link href="/" className="d-inline-block">
-              <img
-                src={webLogo}
-                alt="RappiGas Perú"
-                className="brand-logo-img"
-                style={{
-                  maxHeight: `${footerLogoHeight}px`,
-                  width: 'auto',
-                }}
-              />
-            </Link>
-            <p className="brand-description">
-              Servicio oficial de delivery de gas de cocina para hogares y negocios. Pesaje digital en puerta, entrega rápida y acumulación de puntos en cada pedido.
-            </p>
-
-            <div className="payment-methods">
-              <span className="pay-badge yape">Yape</span>
-              <span className="pay-badge plin">Plin</span>
-              <span className="pay-badge">POS Tarjetas</span>
-              <span className="pay-badge">Efectivo</span>
-            </div>
-          </div>
-
-          {/* Columna 2: Balones de Gas */}
-          <div>
-            <div className="column-heading">
-              <span>Balones de Gas</span>
-            </div>
-            <ul className="links-list">
-              <li>
-                <Link href="/productos">
-                  Balón Doméstico 10 Kg
-                  <span className="tag-badge">Popular</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/productos">Balón Premium Click-On</Link>
-              </li>
-              <li>
-                <Link href="/productos">Balón Comercial 15 Kg</Link>
-              </li>
-              <li>
-                <Link href="/productos">Balón Comercial 45 Kg</Link>
-              </li>
-              <li>
-                <Link href="/productos">Válvulas y Reguladores</Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Columna 3: Cobertura Lima */}
-          <div>
-            <div className="column-heading">
-              <span>Cobertura Lima</span>
-            </div>
-            <ul className="links-list">
-              <li>
-                <Link href="/cobertura">Los Olivos</Link>
-              </li>
-              <li>
-                <Link href="/cobertura">San Martín de Porres</Link>
-              </li>
-              <li>
-                <Link href="/cobertura">Comas e Independencia</Link>
-              </li>
-              <li>
-                <Link href="/cobertura">Puente Piedra</Link>
-              </li>
-              <li>
-                <Link href="/cobertura" style={{ color: '#FF5722', fontWeight: '600' }}>
-                  Ver zonas de cobertura →
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Columna 4: RappiGas */}
-          <div>
-            <div className="column-heading">
-              <span>RappiGas</span>
-            </div>
-            <ul className="links-list">
-              <li>
-                <Link href="/nosotros">Sobre Nosotros</Link>
-              </li>
-              <li>
-                <Link href="/premios">Club de Premios</Link>
-              </li>
-              <li>
-                <Link href="/premios/catalogo">Catálogo de Canjes</Link>
-              </li>
-              <li>
-                <Link href="/distribuidores">Afiliar Distribuidora</Link>
-              </li>
-              <li>
-                <Link href="/contacto">Central de Pedidos</Link>
-              </li>
-              <li>
-                <a href="/auth/login">Acceso a tu Cuenta</a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Columna 5: Transparencia & Libro de Reclamaciones */}
-          <div>
-            <div className="column-heading">
-              <span>Transparencia</span>
-            </div>
-            <ul className="links-list">
-              <li>
-                <Link href="/nosotros">Garantía de Peso Exacto</Link>
-              </li>
-              <li>
-                <Link href="/nosotros">Protocolos de Seguridad</Link>
-              </li>
-            </ul>
-
-            {/* Acceso Destacado a Libro de Reclamaciones */}
-            <Link href="/libro-de-reclamaciones" className="reclamaciones-card">
-              <i className="bi bi-book-half"></i>
-              <div>
-                <div className="rec-title">Libro de Reclamaciones</div>
-                <div className="rec-sub">Conforme a Ley N° 29571</div>
-              </div>
-            </Link>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* SUB-FOOTER INFERIOR                                       */}
-        {/* ========================================================= */}
-        <div className="sub-footer">
-          <p className="copyright-label" suppressHydrationWarning>
-            © 2026 RappiGas Perú S.A.C. · RUC: 20609876543 · Todos los derechos reservados.
-          </p>
-
-          <div className="policy-links">
-            <Link href="/nosotros">Términos</Link>
-            <span style={{ color: '#334155' }}>•</span>
-            <Link href="/nosotros">Privacidad</Link>
-            <span style={{ color: '#334155' }}>•</span>
-            <Link href="/libro-de-reclamaciones">Reclamaciones</Link>
-          </div>
-
-          <div className="social-icons-wrapper">
-            <a href="https://wa.me/51977665554" target="_blank" rel="noopener noreferrer" className="social-btn" title="WhatsApp">
-              <i className="bi bi-whatsapp"></i>
-            </a>
-            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="social-btn" title="Facebook">
-              <i className="bi bi-facebook"></i>
-            </a>
-            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="social-btn" title="Instagram">
-              <i className="bi bi-instagram"></i>
-            </a>
-            <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" className="social-btn" title="TikTok">
-              <i className="bi bi-tiktok"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-    </footer>
+      <a className="chat" href="https://wa.me/51977665554" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp RappiGas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 5.5h14v10H9.5L5 19z"></path>
+          <path d="M9 11.5c1.8 1.2 4.2 1.2 6 0"></path>
+        </svg>
+      </a>
+    </>
   );
 }

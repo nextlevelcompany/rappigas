@@ -269,53 +269,6 @@ export function LoginForm({
         </Button>
       </form>
 
-      {/* Selector de los 3 accesos oficiales */}
-      <div className="pt-1">
-        <div className="relative flex py-1 items-center">
-          <div className="flex-grow border-t border-border/60" />
-          <span className="flex-shrink mx-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Accesos de Prueba
-          </span>
-          <div className="flex-grow border-t border-border/60" />
-        </div>
-
-        <div className="grid grid-cols-3 gap-1.5 mt-1">
-          {DEMO_ACCOUNTS.map((acc) => {
-            const isSelected = selectedDemoId === acc.id || email === acc.email;
-            const Icon = acc.icon;
-            return (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => rellenarCredencialPrueba(acc.id, acc.email, acc.pass)}
-                className={cn(
-                  "flex flex-col items-center justify-center p-1.5 rounded-lg text-center transition-all border text-[11px] cursor-pointer group",
-                  isSelected
-                    ? "border-primary bg-primary/10 ring-1 ring-primary/30 shadow-xs"
-                    : "border-border/60 hover:border-border hover:bg-muted/50 bg-card"
-                )}
-              >
-                <div
-                  className={cn(
-                    "p-1.5 rounded-md mb-1 transition-colors",
-                    acc.bg,
-                    acc.iconColor
-                  )}
-                >
-                  <Icon className="size-3.5" />
-                </div>
-                <span className="font-semibold text-foreground text-[11px] leading-tight truncate w-full">
-                  {acc.label}
-                </span>
-                <span className="text-[9px] text-muted-foreground truncate w-full">
-                  {acc.sublabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <div className="space-y-1.5 pt-2 border-t border-border/60 text-center text-[11px] text-muted-foreground">
         <div>
           ¿No tienes cuenta?{" "}

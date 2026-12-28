@@ -41,6 +41,7 @@ import {
   obtenerCoordenadasDistribuidora,
 } from '@/librerias/geo-utils';
 import { useAuthStore } from '@/store/auth-store';
+import './productos-store.css';
 import {
   sincronizarCarritoGasDesdeTienda,
   guardarEmpresaSeleccionada,
@@ -335,38 +336,17 @@ export default function ProductosContent() {
     cargarSesionDesdeStorage();
   }, [cargarSesionDesdeStorage]);
 
-  // Medir dinámicamente la altura exacta del header para situar el catálogo a 5px de separación
-  const [headerPadding, setHeaderPadding] = useState<number | null>(null);
+  // Referencias para evitar que la cascada de ubigeo sobrescriba las coordenadas/distrito del GPS
+  const mantenerCoordsGpsRef = React.useRef<boolean>(false);
+  const distritoGpsRef = React.useRef<string | null>(null);
+  const seleccionManualEmpresaRef = React.useRef<boolean>(false);
 
-  useEffect(() => {
-    const calculateHeaderHeight = () => {
-      const header = document.querySelector('.cs_site_header') as HTMLElement | null;
-      if (!header) return;
-
-      const topHeader = header.querySelector('.cs_top_header') as HTMLElement | null;
-      const mainHeader = header.querySelector('.cs_main_header') as HTMLElement | null;
-
-      let totalHeight = 0;
-      if (topHeader && window.getComputedStyle(topHeader).display !== 'none') {
-        totalHeight += topHeader.offsetHeight;
-      }
-      if (mainHeader) {
-        totalHeight += mainHeader.offsetHeight;
-      }
-
-      if (totalHeight > 0) {
-        setHeaderPadding(totalHeight + 5);
-      }
-    };
-
-    calculateHeaderHeight();
-    const timer = setTimeout(calculateHeaderHeight, 150);
-    window.addEventListener('resize', calculateHeaderHeight);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', calculateHeaderHeight);
-    };
-  }, []);
+  const normalizarTexto = (valor?: string) =>
+    (valor || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toUpperCase();
 
   // ---------------------------------------------------------------------------
   // 1. ESTADO DE UBIGEO CASCADA (PERÚ -> DEPARTAMENTO -> PROVINCIA -> DISTRITO)
@@ -378,7 +358,7 @@ export default function ProductosContent() {
   const [deptoSeleccionado, setDeptoSeleccionado] = useState<string>('LIMA');
   const [provinciaSeleccionada, setProvinciaSeleccionada] = useState<string>('LIMA');
   const [distritoSeleccionado, setDistritoSeleccionado] = useState<string>('LOS OLIVOS');
-  const [direccionExacta, setDireccionExacta] = useState<string>('Av. Antúnez de Mayolo 1234');
+  const [direccionExacta, setDireccionExacta] = useState<string>('');
 
   const [busquedaTexto, setBusquedaTexto] = useState<string>('');
   const [cargandoUbigeo, setCargandoUbigeo] = useState<boolean>(false);
@@ -394,7 +374,10 @@ export default function ProductosContent() {
   // ---------------------------------------------------------------------------
   const [filtroTipoGas, setFiltroTipoGas] = useState<string>('TODOS');
   const [filtroMarca, setFiltroMarca] = useState<string>('TODAS');
-  const [vistaPrincipal, setVistaPrincipal] = useState<'catalogo' | 'mapa'>('catalogo');
+  const [vistaPrincipal, setVistaPrincipal] = useState<'catalogo' | 'mapa'>('mapa');
+  const [mostrarUbigeo, setMostrarUbigeo] = useState<boolean>(false);
+  const [ubicacionConfirmada, setUbicacionConfirmada] = useState<boolean>(false);
+  const [avisoUbicacionCerrado, setAvisoUbicacionCerrado] = useState<boolean>(false);
   const [productoFichaModal, setProductoFichaModal] = useState<typeof PRODUCTOS_CATALOGO[0] | null>(null);
 
   // Estado del distribuidor que vende actualmente
@@ -404,16 +387,17 @@ export default function ProductosContent() {
   // ---------------------------------------------------------------------------
   // 3. ESTADOS DE CARRITO Y COMPRA
   // ---------------------------------------------------------------------------
-  const [carrito, setCarrito] = useState<{ [id: string]: number }>({
-    '56cabcdf-d1c4-401e-ae21-0a53be0bf8ed': 1,
-  });
+  const [carrito, setCarrito] = useState<{ [id: string]: number }>({});
+  const [ultimoWhatsappUrl, setUltimoWhatsappUrl] = useState<string | null>(null);
   const [metodoPago, setMetodoPago] = useState<'YAPE' | 'PLIN' | 'EFECTIVO' | 'TARJETA'>('YAPE');
   const [codigoCupon, setCodigoCupon] = useState<string>('');
   const [cuponAplicado, setCuponAplicado] = useState<string | null>(null);
   const [descuentoCupon, setDescuentoCupon] = useState<number>(0);
 
-  // Modal checkout express híbrido
+  // Modal checkout para visitantes (pide registro para puntos + opción invitado)
   const [modalCheckoutAbierto, setModalCheckoutAbierto] = useState<boolean>(false);
+  const [mostrarFormInvitado, setMostrarFormInvitado] = useState<boolean>(false);
+  const [drawerCarritoAbierto, setDrawerCarritoAbierto] = useState<boolean>(false);
   const [nombreCliente, setNombreCliente] = useState<string>('');
   const [telefonoCliente, setTelefonoCliente] = useState<string>('');
   const [pedidoExitoso, setPedidoExitoso] = useState<boolean>(false);
@@ -452,10 +436,12 @@ export default function ProductosContent() {
   useEffect(() => {
     async function cargarProvincias() {
       if (!deptoSeleccionado) return;
-      // Centrar de inmediato en el departamento seleccionado
-      const coordsDepto = obtenerCoordenadasPorUbigeo(undefined, deptoSeleccionado);
-      setLatitud(coordsDepto.lat);
-      setLongitud(coordsDepto.lng);
+      // Centrar en el departamento solo si el usuario no acaba de fijar su ubicación con GPS
+      if (!mantenerCoordsGpsRef.current) {
+        const coordsDepto = obtenerCoordenadasPorUbigeo(undefined, deptoSeleccionado);
+        setLatitud(coordsDepto.lat);
+        setLongitud(coordsDepto.lng);
+      }
 
       setCargandoUbigeo(true);
       try {
@@ -490,17 +476,35 @@ export default function ProductosContent() {
         const items = await ubigeoApi.listarDistritos(deptoSeleccionado, provinciaSeleccionada);
         if (Array.isArray(items) && items.length > 0) {
           const nombres = items.map((i) => i.distrito);
-          setDistritos(nombres);
-          setDistritoSeleccionado(nombres[0] || 'CERCADO');
-        } else {
+          if (distritoGpsRef.current) {
+            const target = distritoGpsRef.current;
+            const match = nombres.find((n) => normalizarTexto(n) === normalizarTexto(target));
+            const finalDist = match || target;
+            setDistritos(match ? nombres : [finalDist, ...nombres]);
+            setDistritoSeleccionado(finalDist);
+          } else {
+            setDistritos(nombres);
+            setDistritoSeleccionado(nombres[0] || 'CERCADO');
+          }
+        } else if (!distritoGpsRef.current) {
           setDistritos([provinciaSeleccionada]);
           setDistritoSeleccionado(provinciaSeleccionada);
         }
       } catch (err) {
         if (provinciaSeleccionada === 'LIMA') {
-          setDistritos(DISTRITOS_LIMA_DEFAULT);
-          setDistritoSeleccionado('LOS OLIVOS');
-        } else {
+          if (distritoGpsRef.current) {
+            const target = distritoGpsRef.current;
+            const match = DISTRITOS_LIMA_DEFAULT.find(
+              (n) => normalizarTexto(n) === normalizarTexto(target)
+            );
+            const finalDist = match || target;
+            setDistritos(match ? DISTRITOS_LIMA_DEFAULT : [finalDist, ...DISTRITOS_LIMA_DEFAULT]);
+            setDistritoSeleccionado(finalDist);
+          } else {
+            setDistritos(DISTRITOS_LIMA_DEFAULT);
+            setDistritoSeleccionado('LOS OLIVOS');
+          }
+        } else if (!distritoGpsRef.current) {
           setDistritos([provinciaSeleccionada]);
           setDistritoSeleccionado(provinciaSeleccionada);
         }
@@ -514,6 +518,11 @@ export default function ProductosContent() {
   // Actualizar coordenadas estimadas cuando cambia el ubigeo (departamento, provincia, distrito)
   useEffect(() => {
     if (!deptoSeleccionado && !provinciaSeleccionada && !distritoSeleccionado) return;
+    // Si las coordenadas vienen directamente del GPS, respetarlas y no pisarlas con el centro del distrito
+    if (mantenerCoordsGpsRef.current) {
+      mantenerCoordsGpsRef.current = false;
+      return;
+    }
 
     // 1. Coordenadas sincrónicas locales inmediatas para respuesta sin demora
     const coords = obtenerCoordenadasPorUbigeo(
@@ -529,7 +538,7 @@ export default function ProductosContent() {
     let cancelado = false;
     const query = `${distritoSeleccionado || ''}, ${provinciaSeleccionada || ''}, ${deptoSeleccionado || ''}, Peru`.replace(/^,\s*/, '');
     geocodificarUbicacionPeru(query).then((res) => {
-      if (!cancelado && res) {
+      if (!cancelado && res && !mantenerCoordsGpsRef.current) {
         setLatitud(res.lat);
         setLongitud(res.lng);
       }
@@ -551,6 +560,8 @@ export default function ProductosContent() {
       async (pos) => {
         const nLat = Number(pos.coords.latitude.toFixed(6));
         const nLng = Number(pos.coords.longitude.toFixed(6));
+        mantenerCoordsGpsRef.current = true;
+        seleccionManualEmpresaRef.current = false;
         setLatitud(nLat);
         setLongitud(nLng);
 
@@ -560,12 +571,41 @@ export default function ProductosContent() {
             if (info.direccion) {
               setDireccionExacta(info.direccion);
             }
+            const distReal = info.distrito
+              ? normalizarTexto(info.distrito)
+              : info.direccion
+              ? normalizarTexto(info.direccion.split(',')[0])
+              : '';
+            if (distReal) {
+              distritoGpsRef.current = distReal;
+              setDistritos((prev) =>
+                prev.some((d) => normalizarTexto(d) === normalizarTexto(distReal))
+                  ? prev
+                  : [distReal, ...prev]
+              );
+              setDistritoSeleccionado(distReal);
+            }
+
+            if (info.provincia) {
+              const provNorm = normalizarTexto(info.provincia).replace(/^PROVINCIA DE\s+/, '');
+              const provMatch = provincias.find((p) => normalizarTexto(p) === provNorm);
+              if (provMatch) {
+                setProvinciaSeleccionada(provMatch);
+              } else {
+                setProvincias((prev) =>
+                  prev.some((p) => normalizarTexto(p) === provNorm) ? prev : [provNorm, ...prev]
+                );
+                setProvinciaSeleccionada(provNorm);
+              }
+            }
             if (info.departamento) {
+              const depNorm = normalizarTexto(info.departamento);
               const depMatch = departamentos.find(
-                (d) => d.toLowerCase() === info.departamento?.toLowerCase()
+                (d) => normalizarTexto(d) === depNorm || depNorm.includes(normalizarTexto(d))
               );
               if (depMatch) setDeptoSeleccionado(depMatch);
             }
+            setUbicacionConfirmada(true);
           }
         } catch (e) {
           console.warn('Error en reverse geocoding GPS:', e);
@@ -606,13 +646,24 @@ export default function ProductosContent() {
 
   // Manejador cuando el usuario mueve el marcador en el mapa
   const handleCambiarUbicacionMapa = async (lat: number, lng: number) => {
+    mantenerCoordsGpsRef.current = true;
+    seleccionManualEmpresaRef.current = false;
     setLatitud(lat);
     setLongitud(lng);
 
     try {
       const info = await geocodificarInversaPeru(lat, lng);
-      if (info && info.direccion) {
-        setDireccionExacta(info.direccion);
+      if (info) {
+        if (info.direccion) setDireccionExacta(info.direccion);
+        if (info.distrito) {
+          const distReal = normalizarTexto(info.distrito);
+          distritoGpsRef.current = distReal;
+          setDistritos((prev) =>
+            prev.some((d) => normalizarTexto(d) === distReal) ? prev : [distReal, ...prev]
+          );
+          setDistritoSeleccionado(distReal);
+          setUbicacionConfirmada(true);
+        }
       }
     } catch {
       // Silencioso
@@ -725,17 +776,16 @@ export default function ProductosContent() {
     }
   }, []);
 
-  // Sincronizar distribuidor seleccionado por defecto si cambia la lista
+  // Reasignar automáticamente al distribuidor más cercano cuando cambia la ubicación
   useEffect(() => {
-    if (distribuidorasMapa.length > 0) {
-      const existe = distribuidorasMapa.find(
-        (d) => d.publicId === distribuidoraSeleccionada?.publicId
-      );
-      if (!existe && !distribuidoraSeleccionada) {
-        setDistribuidoraSeleccionada(distribuidorasMapa[0]);
-      }
+    if (distribuidorasMapa.length === 0) return;
+    const existe = distribuidorasMapa.find(
+      (d) => d.publicId === distribuidoraSeleccionada?.publicId
+    );
+    if (!existe || !seleccionManualEmpresaRef.current) {
+      setDistribuidoraSeleccionada(distribuidorasMapa[0]);
     }
-  }, [distribuidorasMapa, distribuidoraSeleccionada]);
+  }, [distribuidorasMapa, distribuidoraSeleccionada?.publicId]);
 
   // ---------------------------------------------------------------------------
   // FILTRADO DINÁMICO DE PRODUCTOS
@@ -789,6 +839,25 @@ export default function ProductosContent() {
   const totalFinal = Math.max(0, subtotal - descuentoCupon);
   const totalItems = Object.values(carrito).reduce((a, b) => a + b, 0);
 
+  // Sincronizar contador con el ícono de carrito del menú superior
+  useEffect(() => {
+    try {
+      localStorage.setItem('rappigas_cart_count', String(totalItems));
+    } catch {
+      // Silencioso
+    }
+    window.dispatchEvent(
+      new CustomEvent('rappigas_carrito_actualizado', { detail: { count: totalItems } })
+    );
+  }, [totalItems]);
+
+  // Abrir el drawer derecho cuando el usuario hace clic en el ícono de carrito del header
+  useEffect(() => {
+    const abrir = () => setDrawerCarritoAbierto(true);
+    window.addEventListener('rappigas_abrir_carrito', abrir);
+    return () => window.removeEventListener('rappigas_abrir_carrito', abrir);
+  }, []);
+
   // ---------------------------------------------------------------------------
   // FLUJO HÍBRIDO INTELIGENTE:
   // Si está logueado -> Sincroniza y va directo al Carrito (/cliente/checkout)
@@ -810,7 +879,7 @@ export default function ProductosContent() {
       ciudad: provinciaSeleccionada,
       departamento: deptoSeleccionado,
       referencia: `Referencia en ${distritoSeleccionado}`,
-      telefono: telefonoCliente || (usuario?.email || ''),
+      telefono: telefonoCliente || '',
       notas: '',
       latitud,
       longitud,
@@ -823,6 +892,27 @@ export default function ProductosContent() {
       // INVITADO / SIN LOGIN: Abre modal híbrido express para no perder la venta
       setModalCheckoutAbierto(true);
     }
+  };
+
+  const handleIrARegistro = () => {
+    sincronizarCarritoGasDesdeTienda(
+      carrito,
+      PRODUCTOS_CATALOGO as any,
+      distribuidoraSeleccionada
+    );
+    guardarEmpresaSeleccionada(distribuidoraSeleccionada);
+    guardarDireccionGas({
+      direccionExacta,
+      distrito: distritoSeleccionado,
+      ciudad: provinciaSeleccionada,
+      departamento: deptoSeleccionado,
+      referencia: `Referencia en ${distritoSeleccionado}`,
+      telefono: telefonoCliente || '',
+      notas: '',
+      latitud,
+      longitud,
+    });
+    router.push('/auth/registro-cliente?redirect=/cliente/checkout');
   };
 
   const handleIrALogin = () => {
@@ -847,487 +937,751 @@ export default function ProductosContent() {
 
   const handleConfirmarPedido = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const lineasProductos = Object.entries(carrito)
+      .map(([id, cant]) => {
+        const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+        if (!prod) return null;
+        return `• ${cant}x ${prod.nombre} (S/ ${(prod.precio * cant).toFixed(2)})`;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const telefonoDestinoRaw = (distribuidoraSeleccionada?.telefono || '977665554').replace(/\D/g, '');
+    const telefonoDestino = telefonoDestinoRaw.length === 9 ? `51${telefonoDestinoRaw}` : telefonoDestinoRaw || '51977665554';
+
+    const mensaje = [
+      `Hola *${distribuidoraSeleccionada?.nombreComercial || 'RappiGas'}*, quiero pedir gas:`,
+      '',
+      lineasProductos,
+      cuponAplicado ? `Cupón: ${cuponAplicado} (-S/ ${descuentoCupon.toFixed(2)})` : '',
+      `*Total a pagar:* S/ ${totalFinal.toFixed(2)} (${metodoPago})`,
+      `Puntos a acumular: +${puntosTotales} pts`,
+      '',
+      `*Cliente:* ${nombreCliente}`,
+      `*Celular:* ${telefonoCliente}`,
+      `*Dirección:* ${direccionExacta}, ${distritoSeleccionado}, ${provinciaSeleccionada}`,
+      `Ubicación GPS: https://maps.google.com/?q=${latitud},${longitud}`,
+    ]
+      .filter((l) => l !== '')
+      .join('\n');
+
+    const whatsappUrl = `https://wa.me/${telefonoDestino}?text=${encodeURIComponent(mensaje)}`;
+    setUltimoWhatsappUrl(whatsappUrl);
+
+    try {
+      localStorage.setItem(
+        'rappigas_ultimo_pedido_express',
+        JSON.stringify({
+          fecha: new Date().toISOString(),
+          distribuidor: distribuidoraSeleccionada?.nombreComercial,
+          nombreCliente,
+          telefonoCliente,
+          direccionExacta,
+          distrito: distritoSeleccionado,
+          metodoPago,
+          totalFinal,
+          puntosTotales,
+          items: carrito,
+        })
+      );
+    } catch {
+      // Silencioso si localStorage no está disponible
+    }
+
     setPedidoExitoso(true);
-    setTimeout(() => {
-      setModalCheckoutAbierto(false);
-      setPedidoExitoso(false);
-      setCarrito({});
-    }, 4500);
+    if (typeof window !== 'undefined') {
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
-    <div
-      className="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 pt-[85px] md:pt-[117px] pb-10 space-y-4 font-sans"
-      style={headerPadding ? { paddingTop: `${headerPadding}px` } : undefined}
-    >
+    <div className="rg-store-page w-full">
       {/* --------------------------------------------------------------------- */}
-      {/* 1. RIBBON SUPERIOR CORPORATIVO                                        */}
+      {/* 1. BANNER FULL-WIDTH LIMPIO (SIN FOTOS, BOTÓN TAMAÑO MENÚ)            */}
       {/* --------------------------------------------------------------------- */}
-      <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white rounded-2xl p-3 sm:p-4 shadow-md flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20 shadow-inner">
-            <Flame className="w-5 h-5 text-amber-200" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-base font-black tracking-tight leading-none text-white">
-                RappiGas • Catálogo Oficial de Productos de Gas
-              </h1>
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-white border border-white/30">
-                <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                Certificación NTP 350.011
-              </span>
+      <div className="rg-store-hero">
+        <div className="rg-store-hero-inner">
+          <div className="rg-store-hero-content">
+            <h1>
+              <span className="rg-store-hero-title-full">Catálogo Oficial de Productos de Gas</span>
+              <span className="rg-store-hero-title-short">Catálogo</span>
+            </h1>
+            <div className="rg-store-hero-features">
+              <div className="rg-store-hero-feat">
+                <Truck />
+                <span>Despacho express a domicilio</span>
+              </div>
+              <div className="rg-store-hero-feat">
+                <Scale />
+                <span>Peso exacto verificado</span>
+              </div>
+              <div className="rg-store-hero-feat">
+                <ShieldCheck />
+                <span>Seguridad Osinergmin</span>
+              </div>
             </div>
-            <p className="text-[11px] text-orange-100 hidden sm:block mt-1">
-              Despacho express a domicilio • Balanza digital en puerta • Precinto de seguridad Osinergmin intacto
-            </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          {/* Estado de Sesión del Cliente */}
-          {estaAutenticado && usuario ? (
-            <div className="flex items-center gap-1.5 bg-black/20 border border-white/20 px-3 py-1.5 rounded-xl text-white text-[11px] font-bold">
-              <User className="w-3.5 h-3.5 text-amber-300" />
-              <span className="truncate max-w-[120px] sm:max-w-[160px]">
-                {usuario.nombres}
-              </span>
-              <span className="text-[9px] bg-emerald-500/80 text-white px-1.5 py-0.2 rounded font-extrabold">
-                Conectado
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5">
+          <div className="rg-store-hero-actions">
+            <div className="rg-store-loc-wrap">
               <button
                 type="button"
-                onClick={handleIrALogin}
-                className="flex items-center gap-1 bg-white/15 hover:bg-white/25 border border-white/30 px-2.5 py-1.5 rounded-xl text-white text-[11px] font-bold transition cursor-pointer"
+                onClick={() => {
+                  setMostrarUbigeo(true);
+                  setAvisoUbicacionCerrado(true);
+                }}
+                className={`rg-store-loc-btn${!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado ? ' rg-store-loc-btn--pulse' : ''}`}
+                title="Cambiar dirección o zona de entrega"
               >
-                <LogIn className="w-3.5 h-3.5 text-amber-200" />
-                <span>Iniciar Sesión</span>
+                <MapPin />
+                <span>{ubicacionConfirmada ? distritoSeleccionado : 'Tu ubicación'}</span>
+                <span style={{ opacity: 0.75, fontSize: '10px' }}>▾</span>
               </button>
-              <Link
-                href="/auth/login?modo=registro"
-                className="flex items-center gap-1 bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition shadow-xs"
-              >
-                <UserPlus className="w-3.5 h-3.5 text-orange-700" />
-                <span>Crear Cuenta</span>
-              </Link>
-            </div>
-          )}
 
-          {/* Badge de Puntos Ganables */}
-          <div className="flex items-center gap-1.5 bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 text-amber-950 px-3 py-1.5 rounded-xl shadow-sm border border-white/80 font-black shrink-0">
-            <Sparkles className="w-4 h-4 text-amber-900 fill-amber-900 animate-pulse shrink-0" />
-            <div className="flex items-center gap-1 leading-none">
-              <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-900">
-                Ganas:
-              </span>
-              <span className="text-xs font-black text-amber-950 bg-white/90 px-1.5 py-0.5 rounded shadow-2xs font-mono">
-                +50 PTS
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* --------------------------------------------------------------------- */}
-      {/* 2. BÚSQUEDA POR UBICACIÓN EN PERÚ (COMPACTO)                          */}
-      {/* --------------------------------------------------------------------- */}
-      <div className="relative z-10 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-2.5 sm:p-3 space-y-2">
-        {/* Fila 1: Título Compacto + Cobertura + Distribuidor + Botón Ver Mapa */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-          <div className="flex items-center gap-2 flex-wrap min-w-0 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="text-base" role="img" aria-label="Perú">🇵🇪</span>
-              <span className="text-xs font-black text-slate-900">Ubicación:</span>
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-lg">
-                {distritoSeleccionado}, {provinciaSeleccionada} ({deptoSeleccionado})
-              </span>
-            </div>
-
-            <span className="text-slate-300 hidden md:inline">•</span>
-
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-700">
-              <span className="flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                ⚡ {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
-              </span>
-              <span className="text-slate-500">Distribuidor:</span>
-              <strong className="text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                {distribuidoraSeleccionada?.nombreComercial || 'Solgas Express'}
-              </strong>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            {cargandoUbigeo && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded-md animate-pulse">
-                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                <span className="hidden sm:inline">Actualizando...</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setVistaPrincipal(vistaPrincipal === 'mapa' ? 'catalogo' : 'mapa')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#03246b] hover:bg-blue-900 text-white text-[11px] font-bold transition shadow-2xs cursor-pointer"
-            >
-              <MapIcon className="w-3.5 h-3.5 text-sky-300" />
-              <span>{vistaPrincipal === 'mapa' ? 'Ver Catálogo' : '🗺️ Ver Mapa y Distribuidores'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Fila 2: Selectores Cascada (Depto, Prov, Dist) + Dirección Exacta + GPS */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 text-xs">
-          {/* 1. Departamento */}
-          <div>
-            <select
-              value={deptoSeleccionado}
-              onChange={(e) => setDeptoSeleccionado(e.target.value)}
-              className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-[11px] font-bold focus:ring-1 focus:ring-orange-500 hover:border-orange-400 transition shadow-2xs cursor-pointer"
-              title="Selecciona Departamento"
-            >
-              {departamentos.map((dep) => (
-                <option key={dep} value={dep}>
-                  {dep}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* 2. Provincia */}
-          <div>
-            <select
-              value={provinciaSeleccionada}
-              onChange={(e) => setProvinciaSeleccionada(e.target.value)}
-              disabled={provincias.length === 0}
-              className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-[11px] font-bold focus:ring-1 focus:ring-orange-500 hover:border-orange-400 transition disabled:bg-slate-100 shadow-2xs cursor-pointer"
-              title="Selecciona Provincia"
-            >
-              {provincias.map((prov) => (
-                <option key={prov} value={prov}>
-                  {prov}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* 3. Distrito */}
-          <div>
-            <select
-              value={distritoSeleccionado}
-              onChange={(e) => setDistritoSeleccionado(e.target.value)}
-              disabled={distritos.length === 0}
-              className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-[11px] font-bold focus:ring-1 focus:ring-orange-500 hover:border-orange-400 transition disabled:bg-slate-100 shadow-2xs cursor-pointer"
-              title="Selecciona Distrito"
-            >
-              {distritos.map((dist) => (
-                <option key={dist} value={dist}>
-                  {dist}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* 4. Dirección Exacta (Ocupa 2 columnas en lg) */}
-          <div className="col-span-2 relative flex items-center">
-            <input
-              type="text"
-              value={direccionExacta}
-              onChange={(e) => setDireccionExacta(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleBuscarDireccion();
-                }
-              }}
-              placeholder="Ej. Av. Antúnez de Mayolo 1234..."
-              className="w-full pl-2.5 pr-16 py-1.5 text-[11px] font-medium rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-orange-500 hover:border-orange-400 transition shadow-2xs"
-            />
-            <button
-              type="button"
-              onClick={() => handleBuscarDireccion()}
-              disabled={buscandoDireccion || !direccionExacta.trim()}
-              className="absolute right-1 px-2 py-0.5 rounded-md bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-[10px] font-bold transition cursor-pointer shadow-2xs flex items-center gap-0.5"
-              title="Ubicar dirección exacta"
-            >
-              {buscandoDireccion ? <RefreshCw className="w-2.5 h-2.5 animate-spin" /> : <Search className="w-2.5 h-2.5" />}
-              <span>Ubicar</span>
-            </button>
-          </div>
-
-          {/* 5. Botón GPS */}
-          <div>
-            <button
-              type="button"
-              onClick={handleUsarGps}
-              disabled={obteniendoGps}
-              className="w-full px-2 py-1.5 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer shadow-2xs"
-              title="Detectar ubicación actual por GPS"
-            >
-              <Navigation className={`w-3 h-3 text-orange-600 ${obteniendoGps ? 'animate-spin' : ''}`} />
-              <span className="truncate">{obteniendoGps ? 'GPS...' : '📍 Mi GPS'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* --------------------------------------------------------------------- */}
-      {/* 3. LAYOUT PRINCIPAL: 2 COLUMNAS (CATÁLOGO IZQ + RESUMEN PEDIDO DCHA)  */}
-      {/* --------------------------------------------------------------------- */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* COLUMNA IZQUIERDA: Filtros, Mapa y Catálogo de Balones Estilo Premios */}
-        <div className="lg:col-span-8 xl:col-span-8 space-y-4">
-          {/* Barra de Filtros Rápidos y Búsqueda */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs space-y-3">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              {/* Categorías Principales de Balones */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
-                {[
-                  { id: 'TODOS', label: '🔥 Todos los Balones' },
-                  { id: 'GLP_10KG', label: '🏠 10kg Doméstico' },
-                  { id: 'GLP_15KG', label: '🏢 15kg Comercial' },
-                  { id: 'GLP_45KG', label: '🏭 45kg Industrial' },
-                  { id: 'VALVULA_ACCESORIO', label: '🛡️ Válvulas y Reguladores' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFiltroTipoGas(tab.id)}
-                    className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition cursor-pointer ${
-                      filtroTipoGas === tab.id
-                        ? 'bg-orange-600 text-white shadow-xs'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80'
-                    }`}
+              {!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado && !mostrarUbigeo && (
+                <div className="rg-loc-callout" role="status">
+                  <div
+                    className="rg-loc-callout-text"
+                    onClick={() => {
+                      setMostrarUbigeo(true);
+                      setAvisoUbicacionCerrado(true);
+                    }}
                   >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Campo de Búsqueda de Balón */}
-              <div className="relative min-w-[200px] sm:min-w-[240px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={busquedaTexto}
-                  onChange={(e) => setBusquedaTexto(e.target.value)}
-                  placeholder="Buscar por marca, válvula, SKU..."
-                  className="w-full pl-9 pr-8 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500 text-slate-800 placeholder:text-slate-400 transition"
-                />
-                {busquedaTexto && (
+                    <strong>Agrega tu dirección</strong>
+                    para buscar un distribuidor cercano.
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setBusquedaTexto('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                    className="rg-loc-callout-close"
+                    onClick={() => setAvisoUbicacionCerrado(true)}
+                    aria-label="Cerrar aviso"
                   >
                     ✕
                   </button>
-                )}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setVistaPrincipal(vistaPrincipal === 'mapa' ? 'catalogo' : 'mapa')}
+              className="rg-store-hero-cta"
+            >
+              <span>{vistaPrincipal === 'mapa' ? 'Ver Catálogo' : 'Ver Mapa'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+    <div className="w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-4 md:pt-5 pb-14 space-y-4 font-sans">
+
+      {/* --------------------------------------------------------------------- */}
+      {/* 2. MODAL DE UBICACIÓN (se abre desde el botón del banner)             */}
+      {/* --------------------------------------------------------------------- */}
+      {mostrarUbigeo && (
+        <div
+          className="fixed inset-0 z-[1100] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setMostrarUbigeo(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0">
+                  <MapPin className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-[#000365] text-sm leading-snug">
+                    ¿Dónde te entregamos tu gas?
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Actual: {distritoSeleccionado}, {provinciaSeleccionada}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMostrarUbigeo(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center font-bold cursor-pointer"
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                Calle, avenida o referencia
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  value={direccionExacta}
+                  onChange={(e) => setDireccionExacta(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleBuscarDireccion();
+                      setUbicacionConfirmada(true);
+                      setMostrarUbigeo(false);
+                    }
+                  }}
+                  placeholder="Ej. Av. Antúnez de Mayolo 1234..."
+                  className="w-full h-10 pl-3.5 pr-22 text-xs font-medium rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30 hover:border-orange-400 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleBuscarDireccion();
+                    setUbicacionConfirmada(true);
+                    setMostrarUbigeo(false);
+                  }}
+                  disabled={buscandoDireccion || !direccionExacta.trim()}
+                  className="absolute right-1.5 h-7 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                >
+                  {buscandoDireccion ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Search className="w-3 h-3" />}
+                  <span>Ubicar</span>
+                </button>
               </div>
             </div>
 
-            {/* Marcas Oficiales Disponibles en Red */}
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 flex-wrap text-xs">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                Marca:
-              </span>
-              {['TODAS', 'Solgas', 'Primax Gas', 'Zeta Gas', 'Llama Gas', 'RappiGas'].map((marca) => (
-                <button
-                  key={marca}
-                  type="button"
-                  onClick={() => setFiltroMarca(marca)}
-                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border transition cursor-pointer ${
-                    filtroMarca === marca
-                      ? 'border-orange-500 bg-orange-50 text-orange-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  {marca}
-                </button>
-              ))}
-              <span className="ml-auto text-[11px] text-slate-400 font-medium">
-                Mostrando <strong>{productosFiltrados.length}</strong> balones certificados
-              </span>
-            </div>
-          </div>
+            <button
+              type="button"
+              onClick={() => {
+                handleUsarGps();
+                setUbicacionConfirmada(true);
+                setMostrarUbigeo(false);
+              }}
+              disabled={obteniendoGps}
+              className="w-full h-10 px-4 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Navigation className={`w-3.5 h-3.5 text-orange-600 shrink-0 ${obteniendoGps ? 'animate-spin' : ''}`} />
+              <span>{obteniendoGps ? 'Ubicando...' : 'Usar mi ubicación actual (GPS)'}</span>
+            </button>
 
-          {/* VISTA DE MAPA INTERACTIVO CON NOMBRES DE DISTRIBUIDORES */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+              <label className="block space-y-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Departamento
+                </span>
+                <select
+                  value={deptoSeleccionado}
+                  onChange={(e) => {
+                    distritoGpsRef.current = null;
+                    seleccionManualEmpresaRef.current = false;
+                    setDeptoSeleccionado(e.target.value);
+                  }}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-bold focus:ring-1 focus:ring-orange-500 cursor-pointer"
+                >
+                  {departamentos.map((dep) => (
+                    <option key={dep} value={dep}>
+                      {dep}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Provincia
+                </span>
+                <select
+                  value={provinciaSeleccionada}
+                  onChange={(e) => {
+                    distritoGpsRef.current = null;
+                    seleccionManualEmpresaRef.current = false;
+                    setProvinciaSeleccionada(e.target.value);
+                  }}
+                  disabled={provincias.length === 0}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-bold focus:ring-1 focus:ring-orange-500 disabled:bg-slate-100 cursor-pointer"
+                >
+                  {provincias.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Distrito
+                </span>
+                <select
+                  value={distritoSeleccionado}
+                  onChange={(e) => {
+                    distritoGpsRef.current = null;
+                    seleccionManualEmpresaRef.current = false;
+                    setDistritoSeleccionado(e.target.value);
+                  }}
+                  disabled={distritos.length === 0}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-bold focus:ring-1 focus:ring-orange-500 disabled:bg-slate-100 cursor-pointer"
+                >
+                  {distritos.map((dist) => (
+                    <option key={dist} value={dist}>
+                      {dist}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setUbicacionConfirmada(true);
+                setMostrarUbigeo(false);
+              }}
+              className="w-full h-10 rounded-xl bg-[#000480] hover:bg-[#000365] text-white text-xs font-bold transition cursor-pointer"
+            >
+              Ver distribuidores en {distritoSeleccionado}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --------------------------------------------------------------------- */}
+      {/* 3. LAYOUT PRINCIPAL: MAPA 2-COLS O TIENDA ESTILO UBER EATS            */}
+      {/* --------------------------------------------------------------------- */}
+      <div className="space-y-6">
+        {/* COLUMNA PRINCIPAL */}
+        <div className="space-y-4">
+
+          {/* VISTA DE MAPA + LISTA EN 2 COLUMNAS (estilo Airbnb / Rappi) */}
           {vistaPrincipal === 'mapa' && (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 border border-orange-200">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-200">
                     <MapPin className="w-5 h-5 text-orange-600" />
                   </div>
-                  <div>
-                    <h3 className="font-black text-sm text-slate-900">
-                      Mapa de Distribuidores en {distritoSeleccionado}, {provinciaSeleccionada}
+                  <div className="min-w-0">
+                    <h3 className="font-black text-sm text-[#000365] truncate">
+                      Distribuidores en {distritoSeleccionado}, {provinciaSeleccionada}
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      En el mapa figura el nombre de cada distribuidor. Haz clic sobre cualquiera para elegir quién te vende.
+                      Elige un distribuidor de la lista o directo en el mapa para ver sus balones.
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setVistaPrincipal('catalogo')}
-                  className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-1 shadow-xs cursor-pointer"
+                  className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Volver al Catálogo ✕
+                  Ver Tienda →
                 </button>
               </div>
 
-              {/* Opción arriba de poner la ubicación exacta para el mapa interactivo */}
-              <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 sm:p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-2xs">
-                <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2">
-                  <span className="text-[11px] font-black text-slate-700 whitespace-nowrap flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                    Poner Ubicación:
-                  </span>
-                  <div className="relative flex-1 flex items-center">
-                    <input
-                      type="text"
-                      value={direccionExacta}
-                      onChange={(e) => setDireccionExacta(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleBuscarDireccion();
-                        }
-                      }}
-                      placeholder="Escribe calle, avenida o referencia para centrar el pin..."
-                      className="w-full pl-3 pr-20 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-orange-500 shadow-2xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleBuscarDireccion()}
-                      disabled={buscandoDireccion || !direccionExacta.trim()}
-                      className="absolute right-1 px-2.5 py-0.5 rounded-md bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-[10px] font-black transition cursor-pointer flex items-center gap-1 shadow-2xs"
-                    >
-                      {buscandoDireccion ? (
-                        <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                      ) : (
-                        <Search className="w-2.5 h-2.5" />
-                      )}
-                      <span>Buscar</span>
-                    </button>
+              {/* Grid de 2 columnas: Izquierda Lista / Derecha Mapa Completo */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                {/* Columna Izquierda: Lista compacta de distribuidores */}
+                <div className="lg:col-span-5 flex flex-col gap-2.5 lg:max-h-[460px] lg:overflow-y-auto lg:pr-1">
+                  <div className="flex items-center justify-between text-[11px] px-0.5">
+                    <span className="font-extrabold text-[#000365] uppercase tracking-wider flex items-center gap-1.5">
+                      <Store className="w-3.5 h-3.5 text-orange-600" />
+                      <span>{distribuidorasMapa.length} disponibles</span>
+                    </span>
+                    <span className="text-slate-400 font-medium">Ordenados por cercanía</span>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleUsarGps}
-                    disabled={obteniendoGps}
-                    className="px-2.5 py-1.5 rounded-lg border border-orange-300 bg-white hover:bg-orange-50 text-orange-700 text-xs font-black flex items-center gap-1 transition cursor-pointer shadow-2xs"
-                  >
-                    <Navigation className={`w-3.5 h-3.5 ${obteniendoGps ? 'animate-spin' : ''}`} />
-                    <span>{obteniendoGps ? 'Buscando...' : '📍 Usar Mi GPS'}</span>
-                  </button>
-
-                  <span className="text-[10px] font-mono text-slate-500 bg-white px-2 py-1 rounded-lg border border-slate-200 hidden sm:inline-block">
-                    [{latitud.toFixed(4)}, {longitud.toFixed(4)}]
-                  </span>
-                </div>
-              </div>
-
-              {/* Contenedor del Mapa */}
-              <div className="w-full h-[300px] sm:h-[340px] rounded-xl overflow-hidden border border-slate-200 shadow-inner relative">
-                <MapaCoberturaDistribuidores
-                  latCliente={latitud}
-                  lngCliente={longitud}
-                  direccionCliente={
-                    direccionExacta
-                      ? `${direccionExacta} (${distritoSeleccionado}, ${provinciaSeleccionada})`
-                      : `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`
-                  }
-                  distribuidoras={distribuidorasMapa as any}
-                  distribuidoraSeleccionadaId={distribuidoraSeleccionada?.publicId}
-                  onSeleccionarDistribuidora={(dist) => setDistribuidoraSeleccionada(dist)}
-                  permitirMoverCliente={true}
-                  onCambiarUbicacionCliente={handleCambiarUbicacionMapa}
-                />
-              </div>
-
-              {/* Tarjetas de Distribuidores Disponibles para Elección Inmediata */}
-              <div className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                    <Store className="w-4 h-4 text-orange-600" />
-                    <span>Distribuidores en {distritoSeleccionado} ({distribuidorasMapa.length})</span>
-                  </h4>
-                  <span className="text-[11px] text-slate-500">
-                    Haz clic para seleccionarlo
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {distribuidorasMapa.map((dist) => {
                     const esSeleccionado = dist.publicId === distribuidoraSeleccionada?.publicId;
 
                     return (
                       <div
                         key={dist.publicId}
-                        onClick={() => setDistribuidoraSeleccionada(dist)}
-                        className={`p-3 rounded-xl border text-xs cursor-pointer transition-all flex flex-col justify-between ${
+                        onClick={() => {
+                          seleccionManualEmpresaRef.current = true;
+                          setDistribuidoraSeleccionada(dist);
+                          guardarEmpresaSeleccionada(dist);
+                          setVistaPrincipal('catalogo');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={`p-3.5 rounded-xl border text-xs cursor-pointer transition-all flex flex-col justify-between gap-2.5 ${
                           esSeleccionado
-                            ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-300 shadow-md'
-                            : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-slate-50'
+                            ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-300 shadow-sm'
+                            : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-slate-50/80'
                         }`}
                       >
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[9px] font-black uppercase text-orange-600 tracking-wider">
-                              {dist.zonaNombre || 'Distribuidor Oficial'}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              {dist.tiempoMin}-{dist.tiempoMax} min
                             </span>
-                            {esSeleccionado && (
-                              <span className="text-[9px] font-black bg-orange-600 text-white px-2 py-0.5 rounded-full shadow-2xs">
-                                ✓ Vendedor Asignado
+                            {esSeleccionado ? (
+                              <span className="text-[9.5px] font-extrabold bg-[#000480] text-white px-2 py-0.5 rounded-full">
+                                ✓ Seleccionado
                               </span>
+                            ) : (
+                              typeof dist.distanciaKm === 'number' && (
+                                <span className="text-[10.5px] font-semibold text-slate-400">
+                                  a {dist.distanciaKm.toFixed(1)} km
+                                </span>
+                              )
                             )}
                           </div>
 
-                          <h5 className="font-black text-slate-900 text-xs line-clamp-1">
+                          <h5 className="font-extrabold text-[#000365] text-[13.5px] line-clamp-1 pt-0.5">
                             {dist.nombreComercial}
                           </h5>
 
-                          <p className="text-[10px] text-slate-500 line-clamp-1">
-                            📍 {dist.direccionFiscal}
+                          <p className="text-[11px] text-slate-500 line-clamp-1">
+                            {dist.direccionFiscal}
                           </p>
                         </div>
 
-                        <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                          <div className="text-[10px]">
-                            <span className="text-slate-400 block font-mono">RUC: {dist.ruc}</span>
-                            <span className="font-extrabold text-emerald-600">⚡ {dist.tiempoMin}-{dist.tiempoMax} min</span>
-                          </div>
-
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-slate-400 font-mono truncate">
+                            RUC {dist.ruc}
+                          </span>
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              seleccionManualEmpresaRef.current = true;
                               setDistribuidoraSeleccionada(dist);
+                              guardarEmpresaSeleccionada(dist);
+                              setVistaPrincipal('catalogo');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
-                            className={`text-[10px] font-black px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                            className={`text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 ${
                               esSeleccionado
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                : 'bg-orange-600 hover:bg-orange-700 text-white'
                             }`}
                           >
-                            {esSeleccionado ? '✓ Seleccionado' : 'Elegir'}
+                            {esSeleccionado ? 'Ir a su tienda →' : 'Elegir tienda →'}
                           </button>
                         </div>
                       </div>
                     );
                   })}
                 </div>
+
+                {/* Columna Derecha: Mapa interactivo completo */}
+                <div className="lg:col-span-7 w-full h-[360px] sm:h-[420px] lg:h-[460px] rounded-xl overflow-hidden border border-slate-200 shadow-inner relative">
+                  <MapaCoberturaDistribuidores
+                    latCliente={latitud}
+                    lngCliente={longitud}
+                    direccionCliente={
+                      direccionExacta
+                        ? `${direccionExacta} (${distritoSeleccionado}, ${provinciaSeleccionada})`
+                        : `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`
+                    }
+                    distribuidoras={distribuidorasMapa as any}
+                    distribuidoraSeleccionadaId={distribuidoraSeleccionada?.publicId}
+                    onSeleccionarDistribuidora={(dist) => {
+                      seleccionManualEmpresaRef.current = true;
+                      setDistribuidoraSeleccionada(dist);
+                      guardarEmpresaSeleccionada(dist);
+                    }}
+                    permitirMoverCliente={true}
+                    onCambiarUbicacionCliente={handleCambiarUbicacionMapa}
+                  />
+                </div>
               </div>
             </div>
           )}
 
-          {/* GRID DE PRODUCTOS EN FORMATO DE PREMIOS (CARD EXACTA DE PREMIOS) */}
+          {/* VISTA DE TIENDA DEL DISTRIBUIDOR (ESTILO UBER EATS — 1 SOLO GRID SIN ESPACIO VACÍO) */}
+          {vistaPrincipal === 'catalogo' && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* COLUMNA IZQUIERDA UNIFICADA: Info tienda + Categorías + Marcas */}
+                <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-[108px]">
+                  <div className="space-y-2 pb-4 border-b border-slate-100">
+                    <h2 className="text-xl font-black text-[#000365] leading-tight tracking-tight">
+                      {distribuidoraSeleccionada?.nombreComercial || `Solgas Express ${distritoSeleccionado}`}
+                    </h2>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Envío gratis · Gas GLP · Osinergmin
+                    </p>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      {distribuidoraSeleccionada?.direccionFiscal || `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`}
+                    </p>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setVistaPrincipal('mapa')}
+                        className="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#000365] text-xs font-bold transition cursor-pointer"
+                      >
+                        Cambiar distribuidor
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Categorías verticales */}
+                  <div className="space-y-1">
+                    <div className="px-3 pb-2 border-b border-slate-100">
+                      <div className="text-sm font-extrabold text-[#000365]">Catálogo</div>
+                      <div className="text-[11px] text-slate-500">Lun-Dom · 7:00 AM - 10:00 PM</div>
+                    </div>
+                    {[
+                      { id: 'TODOS', label: 'Todos' },
+                      { id: 'GLP_10KG', label: 'Balones 10 kg' },
+                      { id: 'GLP_15KG', label: 'Balones 15 kg' },
+                      { id: 'GLP_45KG', label: 'Cilindros 45 kg' },
+                      { id: 'VALVULA_ACCESORIO', label: 'Válvulas y Accesorios' },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setFiltroTipoGas(cat.id)}
+                        className={`w-full text-left px-3 py-2.5 text-[13px] transition cursor-pointer border-l-[3px] ${
+                          filtroTipoGas === cat.id
+                            ? 'border-[#000365] bg-slate-100 font-bold text-[#000365]'
+                            : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-[#000365] font-medium'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Filtro de marca sutil */}
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    <div className="px-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
+                      Marcas
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 px-2">
+                      {['TODAS', 'Solgas', 'Primax Gas', 'Zeta Gas', 'Llama Gas', 'RappiGas'].map((marca) => (
+                        <button
+                          key={marca}
+                          type="button"
+                          onClick={() => setFiltroMarca(marca)}
+                          className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition cursor-pointer ${
+                            filtroMarca === marca
+                              ? 'border-[#000365] bg-[#000365] text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                          }`}
+                        >
+                          {marca}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+
+                {/* COLUMNA DERECHA UNIFICADA: Portada + Buscador + Barra Info + Productos */}
+                <div className="lg:col-span-9 space-y-4">
+                  {/* Portada horizontal */}
+                  <div className="relative w-full h-40 sm:h-48 rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-r from-[#000365] via-[#000480] to-[#1456B8]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/assets/img/work/work-img2.png"
+                      alt={distribuidoraSeleccionada?.nombreComercial || 'RappiGas Delivery'}
+                      className="w-full h-full object-cover object-[50%_22%] opacity-85"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+                    <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#000365] text-[11px] font-extrabold shadow-sm inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Distribuidor Autorizado</span>
+                    </div>
+                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        Abierto ahora · {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Buscador pill alineado a la derecha */}
+                  <div className="flex justify-end">
+                    <div className="relative w-full sm:w-80">
+                      <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={busquedaTexto}
+                        onChange={(e) => setBusquedaTexto(e.target.value)}
+                        placeholder={`Buscar en ${distribuidoraSeleccionada?.nombreComercial || 'la tienda'}...`}
+                        className="w-full h-10 pl-10 pr-8 rounded-full bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-slate-300 text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-hidden transition"
+                      />
+                      {busquedaTexto && (
+                        <button
+                          type="button"
+                          onClick={() => setBusquedaTexto('')}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 text-xs font-bold cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Barra horizontal de delivery / tiempo */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-2.5 bg-white">
+                    <div className="inline-flex items-center rounded-full bg-slate-100 p-1 text-xs font-bold">
+                      <span className="px-3.5 py-1 rounded-full bg-white text-[#000365] shadow-2xs">
+                        Delivery
+                      </span>
+                      <span className="px-3.5 py-1 text-slate-500">
+                        Balanza en puerta
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-6 text-xs">
+                      <div className="text-center pr-6 border-r border-slate-200">
+                        <div className="font-extrabold text-[#000365]">S/ 0.00</div>
+                        <div className="text-[10.5px] text-slate-500">Costo de envío</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="font-extrabold text-[#000365]">
+                          {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
+                        </div>
+                        <div className="text-[10.5px] text-slate-500">Entrega estimada</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Título de sección + Grid 2 columnas de productos */}
+                  <div className="flex items-baseline justify-between gap-2 pt-2">
+                    <h3 className="text-xl font-black text-[#000365] tracking-tight">
+                      {filtroTipoGas === 'TODOS'
+                        ? 'Todos los productos'
+                        : filtroTipoGas === 'GLP_10KG'
+                        ? 'Balones 10 kg'
+                        : filtroTipoGas === 'GLP_15KG'
+                        ? 'Balones 15 kg'
+                        : filtroTipoGas === 'GLP_45KG'
+                        ? 'Cilindros 45 kg'
+                        : 'Válvulas y Accesorios'}
+                    </h3>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {productosFiltrados.length} productos
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {productosFiltrados.map((prod) => {
+                      const cantidadEnCarrito = carrito[prod.publicId] || 0;
+
+                      return (
+                        <div
+                          key={prod.publicId}
+                          onClick={() => setProductoFichaModal(prod)}
+                          className={`bg-white rounded-xl border transition-all duration-200 flex items-stretch justify-between gap-3 p-3.5 cursor-pointer group ${
+                            cantidadEnCarrito > 0
+                              ? 'border-orange-400 ring-1 ring-orange-200 shadow-sm'
+                              : 'border-slate-200 hover:border-slate-300 hover:shadow-md'
+                          }`}
+                        >
+                          {/* Texto izquierdo */}
+                          <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 py-0.5">
+                            <div className="space-y-1">
+                              <h4 className="font-bold text-[14.5px] text-[#000365] leading-snug line-clamp-2 group-hover:text-[#FF5722] transition-colors">
+                                {prod.nombre}
+                              </h4>
+                              <div className="text-[13.5px] font-bold text-slate-900 font-mono">
+                                S/ {prod.precio.toFixed(2)}
+                              </div>
+                              <p className="text-[12px] text-slate-500 line-clamp-2 leading-relaxed">
+                                {prod.descripcion}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 text-[10.5px]">
+                              <span className="font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                                +{prod.puntos} pts
+                              </span>
+                              <span className="text-slate-400 font-medium truncate">
+                                {prod.marca}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Imagen derecha + botón circular "+" estilo Uber Eats */}
+                          <div className="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center p-2 overflow-hidden">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={prod.imagenUrl}
+                              alt={prod.nombre}
+                              className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = '/products/balon-10kg-premium.png';
+                              }}
+                            />
+
+                            {cantidadEnCarrito > 0 ? (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-1.5 py-1 shadow-md"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => modificarCantidad(prod.publicId, -1)}
+                                  className="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-[#000365] flex items-center justify-center cursor-pointer"
+                                  aria-label="Quitar uno"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span className="text-xs font-black text-[#000365] min-w-[14px] text-center">
+                                  {cantidadEnCarrito}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => modificarCantidad(prod.publicId, 1)}
+                                  className="w-6 h-6 rounded-full bg-[#FF5722] hover:bg-[#E64A19] text-white flex items-center justify-center cursor-pointer"
+                                  aria-label="Agregar uno"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  modificarCantidad(prod.publicId, 1);
+                                }}
+                                aria-label={`Agregar ${prod.nombre}`}
+                                className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white hover:bg-[#000365] text-[#000365] hover:text-white border border-slate-200 shadow-md flex items-center justify-center transition cursor-pointer"
+                              >
+                                <Plus className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Barra inferior de pedido flotante cuando hay productos */}
+                  {totalItems > 0 && (
+                    <div className="sticky bottom-4 z-30 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setDrawerCarritoAbierto(true)}
+                        className="w-full h-12 px-5 rounded-xl bg-[#000480] hover:bg-[#000365] text-white shadow-xl flex items-center justify-between gap-3 cursor-pointer transition"
+                      >
+                        <span className="inline-flex items-center gap-2.5 text-sm font-bold">
+                          <span className="w-6 h-6 rounded-md bg-white/20 text-xs font-black flex items-center justify-center">
+                            {totalItems}
+                          </span>
+                          <span>
+                            {estaAutenticado && usuario?.rol === 'CLIENTE'
+                              ? 'Ir a Mi Carrito / Checkout'
+                              : 'Ver resumen y confirmar pedido'}
+                          </span>
+                        </span>
+                        <span className="text-sm font-black font-mono">
+                          S/ {totalFinal.toFixed(2)} →
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Mantener carrito lateral deshabilitado en modo Uber Eats (reemplazado por barra flotante) */}
+          {false && (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
             {productosFiltrados.map((prod) => {
               const cantidadEnCarrito = carrito[prod.publicId] || 0;
@@ -1542,13 +1896,16 @@ export default function ProductosContent() {
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
 
-        {/* COLUMNA DERECHA: RESUMEN DEL PEDIDO (STICKY SIDE PANEL CON COLOR DISTINTIVO) */}
+        {/* COLUMNA DERECHA: RESUMEN DEL PEDIDO (solo cuando se usa layout antiguo) */}
+        {false && (
         <div className="lg:col-span-4 xl:col-span-4 space-y-4 lg:sticky lg:top-[115px] xl:top-[120px] self-start z-20">
           <div className="bg-gradient-to-b from-orange-50/80 via-amber-50/30 to-white rounded-2xl border-2 border-orange-300/80 shadow-lg p-4 sm:p-5 space-y-3.5 max-h-[calc(100vh-140px)] overflow-y-auto">
-            {/* Header Distintivo de Resumen con Color Propio */}
-            <div className="bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 p-3.5 rounded-t-2xl text-white flex items-center justify-between shadow-xs">
+            {/* Header Distintivo de Resumen */}
+            <div className="bg-gradient-to-r from-[#00035C] via-[#000480] to-[#000599] -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 p-4 rounded-t-2xl text-white flex items-center justify-between shadow-xs">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20 shadow-inner">
                   <ShoppingBag className="w-4 h-4 text-white" />
@@ -1778,6 +2135,7 @@ export default function ProductosContent() {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* --------------------------------------------------------------------- */}
@@ -1923,72 +2281,142 @@ export default function ProductosContent() {
       )}
 
       {/* --------------------------------------------------------------------- */}
-      {/* 6. MODAL HÍBRIDO EXPRESS (PARA VISITANTES NO LOGUEADOS)                */}
+      {/* 6. MODAL DE REGISTRO LIMPIO (ESTILO UBER EATS / RAPPI)                */}
       {/* --------------------------------------------------------------------- */}
       {modalCheckoutAbierto && (
-        <div className="fixed inset-0 z-[1050] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-bold uppercase text-orange-600 tracking-wider">
-                  Pedido Express en 30 Segundos
-                </span>
-                <h3 className="font-black text-slate-900 text-base">
-                  Datos de Despacho Inmediato
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalCheckoutAbierto(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center"
-              >
-                ✕
-              </button>
-            </div>
+        <div
+          className="fixed inset-0 z-[1150] bg-black/55 backdrop-blur-[3px] flex items-center justify-center p-4"
+          onClick={() => {
+            setModalCheckoutAbierto(false);
+            setMostrarFormInvitado(false);
+          }}
+        >
+          <div
+            className="relative bg-white rounded-3xl shadow-2xl max-w-[400px] w-full max-h-[90vh] overflow-y-auto px-7 py-7 animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Botón cerrar discreto */}
+            <button
+              type="button"
+              onClick={() => {
+                setModalCheckoutAbierto(false);
+                setMostrarFormInvitado(false);
+              }}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-[#000365] flex items-center justify-center text-sm font-semibold transition cursor-pointer"
+              aria-label="Cerrar"
+            >
+              ✕
+            </button>
 
-            {/* Aviso de Puntos por Número de Celular */}
-            <div className="p-2.5 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl border border-amber-200 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-700 shrink-0 animate-pulse" />
-                <span className="text-amber-950 font-bold text-[11px]">
-                  Tus <strong>+{puntosTotales} Puntos</strong> se guardarán automáticamente a tu celular
-                </span>
-              </div>
-            </div>
+            {!mostrarFormInvitado ? (
+              <div className="space-y-5">
+                {/* Logo + Título centrado */}
+                <div className="text-center space-y-3 pt-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/assets/img/logo/Logo_rappi_gas.png"
+                    alt="RappiGas"
+                    className="h-9 w-auto mx-auto object-contain"
+                  />
+                  <div className="space-y-1.5">
+                    <h3 className="text-[22px] font-extrabold text-[#000365] tracking-tight leading-tight">
+                      Regístrate para continuar
+                    </h3>
+                    <p className="text-[13px] text-slate-500 leading-relaxed max-w-[300px] mx-auto">
+                      Para acumular <strong className="text-[#FF5722]">+{puntosTotales} pts</strong> y canjear premios necesitas una cuenta.
+                    </p>
+                  </div>
+                </div>
 
-            {/* Identificación del Distribuidor en el Checkout */}
-            <div className="p-3 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border border-orange-200 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-orange-700">
-                  Distribuidor que te vende:
-                </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
-                  Osinergmin Verificado
-                </span>
-              </div>
-              <p className="font-black text-slate-900 text-xs">
-                🏪 {distribuidoraSeleccionada?.nombreComercial}
-              </p>
-              <div className="flex items-center justify-between text-[10px] text-slate-600">
-                <span>RUC: {distribuidoraSeleccionada?.ruc}</span>
-                <span className="text-emerald-700 font-bold">⚡ Entrega en {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min</span>
-              </div>
-            </div>
+                {/* Resumen compacto en una sola píldora */}
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[12px]">
+                  <span className="font-semibold text-[#000365] truncate">
+                    {distribuidoraSeleccionada?.nombreComercial || `Distribuidor ${distritoSeleccionado}`}
+                  </span>
+                  <span className="text-slate-600 font-bold whitespace-nowrap shrink-0 font-mono">
+                    S/ {totalFinal.toFixed(2)}
+                  </span>
+                </div>
 
-            {pedidoExitoso ? (
+                {/* Botones estilo Uber Eats / Rappi */}
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={handleIrARegistro}
+                    className="w-full h-12 rounded-xl bg-[#000365] hover:bg-[#000480] text-white font-bold text-[14px] transition flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Crear cuenta gratis</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleIrALogin}
+                    className="w-full h-12 rounded-xl bg-white hover:bg-slate-50 text-[#000365] border border-slate-300 font-bold text-[14px] transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>Iniciar sesión</span>
+                  </button>
+                </div>
+
+                {/* Separador limpio "o" */}
+                <div className="relative flex items-center justify-center py-0.5">
+                  <span className="w-full border-t border-slate-200" />
+                  <span className="absolute bg-white px-3 text-[11px] font-medium text-slate-400">
+                    o
+                  </span>
+                </div>
+
+                {/* Opción discreta de invitado */}
+                <button
+                  type="button"
+                  onClick={() => setMostrarFormInvitado(true)}
+                  className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-[12.5px] transition cursor-pointer"
+                >
+                  Continuar como invitado (sin puntos)
+                </button>
+
+                <p className="text-[11px] text-slate-400 text-center leading-relaxed">
+                  Conservamos tu carrito y tu distribuidor elegido automáticamente.
+                </p>
+              </div>
+            ) : pedidoExitoso ? (
               <div className="text-center py-6 space-y-3">
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h4 className="font-black text-slate-900 text-lg">¡Pedido Despachado!</h4>
+                <h4 className="font-black text-slate-900 text-lg">¡Pedido listo para confirmar!</h4>
                 <p className="text-xs text-slate-600 max-w-xs mx-auto">
-                  <strong>{distribuidoraSeleccionada?.nombreComercial}</strong> ya recibió la orden. El repartidor llegará en 20-30 minutos con balanza digital.
+                  Abrimos WhatsApp con todo el detalle para <strong>{distribuidoraSeleccionada?.nombreComercial}</strong>. Envía el mensaje para que asignen tu repartidor con balanza digital.
                 </p>
-                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-950 font-medium">
-                  🎉 ¡Se han acreditado <strong>+{puntosTotales} Puntos</strong> a tu celular <strong>{telefonoCliente}</strong>!
+                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 font-medium">
+                  Pedido como invitado sin puntos. <strong>Regístrate</strong> en tu próxima compra para acumular y canjear premios.
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs">
-                  Total a cancelar contra entrega: <strong>S/ {totalFinal.toFixed(2)}</strong> ({metodoPago})
+                  Total contra entrega: <strong>S/ {totalFinal.toFixed(2)}</strong> ({metodoPago})
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  {ultimoWhatsappUrl && (
+                    <a
+                      href={ultimoWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs transition inline-flex items-center justify-center gap-2"
+                    >
+                      Abrir WhatsApp con mi pedido
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalCheckoutAbierto(false);
+                      setPedidoExitoso(false);
+                      setCarrito({});
+                    }}
+                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Cerrar y vaciar carrito
+                  </button>
                 </div>
               </div>
             ) : (
@@ -2021,7 +2449,11 @@ export default function ProductosContent() {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Dirección de Entrega ({distritoSeleccionado}, {provinciaSeleccionada}):
+                    Dirección de Entrega (
+                    {distritoSeleccionado === provinciaSeleccionada
+                      ? distritoSeleccionado
+                      : `${distritoSeleccionado}, ${provinciaSeleccionada}`}
+                    ):
                   </label>
                   <input
                     type="text"
@@ -2078,10 +2510,10 @@ export default function ProductosContent() {
                 <div className="pt-2 text-center border-t border-slate-100">
                   <button
                     type="button"
-                    onClick={handleIrALogin}
-                    className="text-[11px] text-slate-500 hover:text-orange-600 font-semibold underline cursor-pointer"
+                    onClick={() => setMostrarFormInvitado(false)}
+                    className="text-[11px] text-[#000365] hover:text-[#FF5722] font-semibold underline cursor-pointer"
                   >
-                    ¿Ya tienes cuenta de cliente? Iniciar sesión para ir al carrito completo
+                    ← Volver para registrarme y ganar +{puntosTotales} pts
                   </button>
                 </div>
               </form>
@@ -2089,6 +2521,198 @@ export default function ProductosContent() {
           </div>
         </div>
       )}
+
+      {/* --------------------------------------------------------------------- */}
+      {/* 7. DRAWER DERECHO DEL CARRITO / CHECKOUT (estilo Uber Eats)           */}
+      {/* --------------------------------------------------------------------- */}
+      {drawerCarritoAbierto && (
+        <div
+          className="fixed inset-0 z-[1120] bg-black/50 backdrop-blur-[2px] flex justify-end"
+          onClick={() => setDrawerCarritoAbierto(false)}
+        >
+          <aside
+            className="w-full max-w-md h-full bg-white shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-200"
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Detalle del pedido"
+          >
+            {/* Header del carrito */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-black text-[#000365] text-base flex items-center gap-2">
+                  <ShoppingBag className="w-4.5 h-4.5 text-[#FF5722]" />
+                  <span>Tu Pedido</span>
+                  <span className="text-[11px] font-bold bg-slate-100 text-[#000365] px-2 py-0.5 rounded-full">
+                    {totalItems}
+                  </span>
+                </h3>
+                <p className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                  {distribuidoraSeleccionada?.nombreComercial || `Distribuidor en ${distritoSeleccionado}`} ·{' '}
+                  {distribuidoraSeleccionada?.tiempoMin || 20}-{distribuidoraSeleccionada?.tiempoMax || 30} min
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerCarritoAbierto(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold cursor-pointer shrink-0"
+                aria-label="Cerrar carrito"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Lista de productos */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+              {totalItems === 0 ? (
+                <div className="py-16 text-center space-y-3">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <ShoppingBag className="w-7 h-7" />
+                  </div>
+                  <p className="font-bold text-[#000365] text-sm">Tu carrito está vacío</p>
+                  <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                    Agrega balones o accesorios con el botón <strong>+</strong> para ver el detalle y confirmar tu compra.
+                  </p>
+                </div>
+              ) : (
+                Object.entries(carrito).map(([id, cant]) => {
+                  const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+                  if (!prod) return null;
+
+                  return (
+                    <div
+                      key={id}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white"
+                    >
+                      <div className="w-14 h-14 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center p-1.5 shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={prod.imagenUrl}
+                          alt={prod.nombre}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-[#000365] text-xs line-clamp-2 leading-snug">
+                          {prod.nombre}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs font-extrabold text-slate-900 font-mono">
+                            S/ {(prod.precio * cant).toFixed(2)}
+                          </span>
+                          <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded">
+                            +{prod.puntos * cant} pts
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full px-1.5 py-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => modificarCantidad(id, -1)}
+                          className="w-6 h-6 rounded-full bg-white hover:bg-slate-200 text-[#000365] flex items-center justify-center cursor-pointer shadow-2xs"
+                          aria-label="Disminuir cantidad"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="text-xs font-black text-[#000365] min-w-[16px] text-center">
+                          {cant}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => modificarCantidad(id, 1)}
+                          className="w-6 h-6 rounded-full bg-[#FF5722] hover:bg-[#E64A19] text-white flex items-center justify-center cursor-pointer shadow-2xs"
+                          aria-label="Aumentar cantidad"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer del drawer: cupón + totales + checkout */}
+            {totalItems > 0 && (
+              <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50/70 space-y-3">
+                <form onSubmit={handleAplicarCupon} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={codigoCupon}
+                    onChange={(e) => setCodigoCupon(e.target.value)}
+                    placeholder="Cupón (ej. GASPRIMERO)"
+                    className="flex-1 h-9 px-3 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:outline-hidden focus:ring-1 focus:ring-orange-500 uppercase font-mono"
+                  />
+                  <button
+                    type="submit"
+                    className="h-9 px-3.5 bg-[#000365] hover:bg-[#000480] text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    Aplicar
+                  </button>
+                </form>
+
+                {cuponAplicado && (
+                  <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-[11px] text-emerald-800">
+                    <span>Cupón <strong>{cuponAplicado}</strong> (-S/ {descuentoCupon.toFixed(2)})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCuponAplicado(null);
+                        setDescuentoCupon(0);
+                      }}
+                      className="font-bold hover:underline cursor-pointer"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                )}
+
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal</span>
+                    <span className="font-mono font-semibold">S/ {subtotal.toFixed(2)}</span>
+                  </div>
+                  {descuentoCupon > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Descuento</span>
+                      <span className="font-mono">-S/ {descuentoCupon.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery express</span>
+                    <span className="font-bold text-emerald-700">GRATIS</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Puntos que ganas</span>
+                    <span className="font-bold text-amber-700">+{puntosTotales} pts</span>
+                  </div>
+                  <div className="flex justify-between text-[#000365] text-base font-black pt-2 border-t border-slate-200">
+                    <span>Total a pagar</span>
+                    <span className="font-mono">S/ {totalFinal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerCarritoAbierto(false);
+                    handleProcederCheckout();
+                  }}
+                  className="w-full h-11 rounded-xl bg-[#FF5722] hover:bg-[#E64A19] text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>
+                    {estaAutenticado && usuario?.rol === 'CLIENTE'
+                      ? 'Ir a Checkout'
+                      : 'Confirmar Pedido'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
     </div>
   );
 }

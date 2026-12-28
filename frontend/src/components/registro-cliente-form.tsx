@@ -117,23 +117,18 @@ export function RegistroClienteForm({
   };
 
   return (
-    <div className={cn("w-full space-y-4", className)} {...props}>
-      {/* Banner de beneficios del cliente */}
-      <div className="p-3 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-orange-500/5 border border-orange-500/20 rounded-xl flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-          <Award className="size-4" />
+    <div className={cn("w-full space-y-3", className)} {...props}>
+      {/* Banner compacto de puntos */}
+      <div className="px-2.5 py-1.5 bg-orange-50/90 dark:bg-orange-500/10 border border-orange-200/80 dark:border-orange-500/20 rounded-lg inline-flex w-full items-center justify-center gap-2">
+        <div className="w-5 h-5 rounded-md bg-[#FF5722] text-white flex items-center justify-center shrink-0">
+          <Award className="size-3" />
         </div>
-        <div className="text-xs">
-          <p className="font-bold text-orange-950 dark:text-orange-200">
-            ¡Gana RappiPuntos desde tu 1er pedido!
-          </p>
-          <p className="text-[11px] text-orange-800/80 dark:text-orange-300/80">
-            Pesa tu balón en puerta y canjea electrodomésticos y recargas.
-          </p>
-        </div>
+        <p className="text-[11px] font-semibold text-orange-950 dark:text-orange-200 leading-none">
+          ¡Gana RappiPuntos desde tu 1er pedido!
+        </p>
       </div>
 
-      <form onSubmit={handleRegistro} className="space-y-3.5">
+      <form onSubmit={handleRegistro} className="space-y-3">
         {error && (
           <div className="p-3 text-xs font-medium text-destructive bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-2.5 animate-in fade-in-50">
             <AlertCircle className="size-4 shrink-0" />
@@ -270,18 +265,17 @@ export function RegistroClienteForm({
         </div>
 
         {/* Checkbox de Términos */}
-        <div className="flex items-start space-x-2 pt-1">
+        <div className="flex items-center space-x-2 pt-1">
           <Checkbox
             id="terminos"
             checked={aceptaTerminos}
             onCheckedChange={(checked) => setAceptaTerminos(Boolean(checked))}
-            className="mt-0.5"
           />
           <label
             htmlFor="terminos"
-            className="text-[11px] text-muted-foreground leading-tight cursor-pointer select-none"
+            className="text-[11px] text-muted-foreground leading-tight cursor-pointer select-none whitespace-nowrap"
           >
-            Acepto los Términos de Servicio y deseo acumular RappiPuntos canjeables por balones y premios.
+            Acepto los Términos y deseo acumular RappiPuntos.
           </label>
         </div>
 

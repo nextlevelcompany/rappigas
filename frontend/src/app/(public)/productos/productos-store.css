@@ -1,0 +1,357 @@
+/* RappiGas Modern Store Theme for /productos */
+.rg-store-page {
+  --rg-s-navy: #000365;
+  --rg-s-blue: #000480;
+  --rg-s-orange: #FF5722;
+  --rg-s-orange-dark: #E64A19;
+  --rg-s-line: #E6EAF2;
+  --rg-s-soft: #F6F8FC;
+  --rg-s-muted: #5A6780;
+
+  background: linear-gradient(180deg, #F6F8FC 0%, #FFFFFF 280px, #F8FAFC 100%);
+  min-height: calc(100vh - 96px);
+  font-family: 'Inter', var(--font-inter), system-ui, sans-serif;
+}
+
+/* Full-width dark typographic store banner (no photo, menu-sized button) */
+.rg-store-hero {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 86% 65%, rgba(20, 86, 184, 0.28) 0%, transparent 48%),
+    linear-gradient(135deg, #000247 0%, #000365 55%, #000480 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0 !important;
+  padding: 28px 0;
+  color: #FFFFFF;
+}
+.rg-store-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+.rg-store-hero-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+.rg-store-hero-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: var(--pad, 48px);
+  padding-right: var(--pad, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.rg-store-hero-content {
+  flex: 1;
+  min-width: 260px;
+}
+.rg-store-hero h1 {
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif !important;
+  color: #FFFFFF !important;
+  font-size: clamp(22px, 2.4vw, 30px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0 0 10px;
+}
+.rg-store-hero-features {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 0;
+}
+.rg-store-hero-feat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.25;
+}
+.rg-store-hero-feat:first-child {
+  padding-left: 0;
+}
+.rg-store-hero-feat + .rg-store-hero-feat {
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+}
+.rg-store-hero-feat svg {
+  width: 18px;
+  height: 18px;
+  color: #FF7043;
+  flex-shrink: 0;
+}
+.rg-store-hero-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.rg-store-loc-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.rg-store-loc-btn--pulse {
+  border-color: rgba(255, 138, 101, 0.9) !important;
+  box-shadow: 0 0 0 0 rgba(255, 112, 67, 0.55);
+  animation: rgLocPulse 2.1s ease-out infinite;
+}
+@keyframes rgLocPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 112, 67, 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(255, 112, 67, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 112, 67, 0); }
+}
+.rg-loc-callout {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 60;
+  width: 248px;
+  background: #FFFFFF;
+  color: #000365;
+  border: 1px solid rgba(255, 87, 34, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 18px 40px rgba(0, 4, 128, 0.22);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif;
+  animation: rgCalloutBounce 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rg-loc-callout::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 36px;
+  width: 12px;
+  height: 12px;
+  background: #FFFFFF;
+  border-top: 1px solid rgba(255, 87, 34, 0.35);
+  border-left: 1px solid rgba(255, 87, 34, 0.35);
+  transform: rotate(45deg);
+}
+.rg-loc-callout-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #000365;
+  cursor: pointer;
+  flex: 1;
+}
+.rg-loc-callout-text strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #EA580C;
+  margin-bottom: 1px;
+}
+.rg-loc-callout-close {
+  border: 0;
+  background: transparent;
+  color: #94A3B8;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rg-loc-callout-close:hover {
+  color: #000365;
+}
+@keyframes rgCalloutBounce {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+/* Allow tooltip to overflow cleanly outside banner */
+.rg-store-hero {
+  overflow: visible !important;
+}
+.rg-store-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: max(28px, calc(32 * var(--n)));
+  padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif;
+  font-size: max(12px, calc(13.5 * var(--n)));
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.rg-store-loc-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+}
+.rg-store-loc-btn svg {
+  width: 14px;
+  height: 14px;
+  color: #FF8A65;
+  flex-shrink: 0;
+}
+.rg-store-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: max(28px, calc(32 * var(--n)));
+  padding: 0 max(16px, calc(21 * var(--n)));
+  border-radius: 8px;
+  background: #FF5722;
+  color: #FFFFFF;
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif;
+  font-size: max(12px, calc(14 * var(--n)));
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(255, 87, 34, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.rg-store-hero-cta:hover {
+  background: #E64A19;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(255, 87, 34, 0.32);
+}
+@media (max-width: 640px) {
+  .rg-store-hero {
+    padding: 12px 0;
+  }
+  .rg-store-hero-inner {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .rg-store-hero-content {
+    min-width: 0;
+  }
+  .rg-store-hero h1 {
+    font-size: 18px !important;
+    margin: 0 !important;
+    line-height: 1.1;
+  }
+  .rg-store-hero-title-full {
+    display: none;
+  }
+  .rg-store-hero-title-short {
+    display: inline;
+  }
+  .rg-store-hero-features {
+    display: none;
+  }
+  .rg-store-hero-cta {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .rg-store-page .rg-store-toolbar {
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+}
+@media (min-width: 641px) {
+  .rg-store-hero-title-short {
+    display: none;
+  }
+}
+
+/* Refine location/filter bar */
+.rg-store-page .rg-store-toolbar {
+  background: #FFFFFF;
+  border: 1px solid var(--rg-s-line);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(0, 4, 128, 0.045);
+  padding: 16px 18px;
+}
+
+/* Modern elevated product cards */
+.rg-store-page .catalogo-product-card {
+  background: #FFFFFF !important;
+  border: 1px solid var(--rg-s-line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 20px rgba(0, 4, 128, 0.04) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease !important;
+}
+.rg-store-page .catalogo-product-card:hover {
+  transform: translateY(-5px) !important;
+  border-color: rgba(255, 87, 34, 0.45) !important;
+  box-shadow: 0 22px 44px rgba(0, 4, 128, 0.1) !important;
+}
+.rg-store-page .catalogo-product-card .card-title {
+  font-family: 'Poppins', var(--font-poppins), system-ui, sans-serif !important;
+  color: var(--rg-s-navy) !important;
+  font-size: 15px !important;
+  letter-spacing: -0.015em;
+}
+.rg-store-page .catalogo-product-card:hover .card-title {
+  color: var(--rg-s-orange) !important;
+}
+.rg-store-page .catalogo-product-card .card-desc {
+  color: var(--rg-s-muted) !important;
+  font-size: 12.5px !important;
+}
+
+/* Clean product card image stage */
+.rg-store-page .catalogo-product-card img {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rg-store-page .catalogo-product-card:hover img {
+  transform: scale(1.06);
+}
+
+/* Crisp cart sidebar styling */
+.rg-store-page .rg-store-cart {
+  border: 1px solid var(--rg-s-line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 14px 36px rgba(0, 4, 128, 0.06) !important;
+}
+
+/* Subtle polish for buttons & selects inside store */
+.rg-store-page select,
+.rg-store-page input[type="text"] {
+  border-color: #DCE2EE;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.rg-store-page select:focus,
+.rg-store-page input[type="text"]:focus {
+  border-color: var(--rg-s-orange);
+  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.12);
+}
