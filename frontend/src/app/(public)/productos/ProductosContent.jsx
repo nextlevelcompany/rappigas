@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   Flame,
@@ -48,6 +48,10 @@ import {
   guardarEmpresaSeleccionada,
   obtenerEmpresaSeleccionada,
   guardarDireccionGas,
+  obtenerDireccionGas,
+  obtenerMisDirecciones,
+  agregarDireccionCliente,
+  establecerDireccionPredeterminada,
 } from '@/librerias/carrito-gas';
 
 // Import dinámico de Leaflet con SSR desactivado
@@ -327,6 +331,8 @@ const PRODUCTOS_CATALOGO = [
 
 export default function ProductosContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const esRutaCliente = Boolean(pathname?.startsWith('/cliente'));
 
   // ---------------------------------------------------------------------------
   // SESIÓN DE CLIENTE (AUTH STORE)
@@ -380,6 +386,94 @@ export default function ProductosContent() {
   const [ubicacionConfirmada, setUbicacionConfirmada] = useState<boolean>(false);
   const [avisoUbicacionCerrado, setAvisoUbicacionCerrado] = useState<boolean>(false);
   const [productoFichaModal, setProductoFichaModal] = useState<typeof PRODUCTOS_CATALOGO[0] | null>(null);
+  const [misDirecciones, setMisDirecciones] = useState<any[]>([]);
+  const [etiquetaUbicacionGuardar, setEtiquetaUbicacionGuardar] = useState<string>('Casa');
+  const [tipoIconoGuardar, setTipoIconoGuardar] = useState<'casa' | 'trabajo' | 'departamento' | 'otro'>('casa');
+
+  // Cargar direcciones guardadas y restaurar última ubicación activa
+  useEffect(() => {
+    const lista = obtenerMisDirecciones(usuario?.publicId);
+    setMisDirecciones(lista);
+    const guardada = obtenerDireccionGas();
+    if (guardada && guardada.direccionExacta) {
+      mantenerCoordsGpsRef.current = true;
+      setDireccionExacta(guardada.direccionExacta);
+      if (guardada.distrito) {
+        const distNorm = normalizarTexto(guardada.distrito);
+        distritoGpsRef.current = distNorm;
+        setDistritoSeleccionado(distNorm);
+      }
+      if (guardada.ciudad) setProvinciaSeleccionada(normalizarTexto(guardada.ciudad));
+      if (guardada.departamento) setDeptoSeleccionado(normalizarTexto(guardada.departamento));
+      if (typeof guardada.latitud === 'number' && typeof guardada.longitud === 'number') {
+        setLatitud(guardada.latitud);
+        setLongitud(guardada.longitud);
+      }
+      setUbicacionConfirmada(true);
+    }
+  }, [usuario?.publicId]);
+
+  const registrarUbicacionGuardada = (opts?: {
+    direccion?: string;
+    distrito?: string;
+    provincia?: string;
+    departamento?: string;
+    lat?: number;
+    lng?: number;
+    etiqueta?: string;
+    tipoIcono?: 'casa' | 'trabajo' | 'departamento' | 'otro';
+  }) => {
+    const dirTexto = (opts?.direccion ?? direccionExacta).trim();
+    const distTexto = (opts?.distrito ?? distritoSeleccionado).trim();
+    const provTexto = (opts?.provincia ?? provinciaSeleccionada).trim();
+    const depTexto = (opts?.departamento ?? deptoSeleccionado).trim();
+    const latFinal = opts?.lat ?? latitud;
+    const lngFinal = opts?.lng ?? longitud;
+    const etiq = (opts?.etiqueta ?? etiquetaUbicacionGuardar).trim() || 'Casa';
+    const icono = opts?.tipoIcono ?? tipoIconoGuardar;
+
+    // 1. Guardar como dirección activa para checkout
+    guardarDireccionGas({
+      direccionExacta: dirTexto || `Distrito de ${distTexto}`,
+      distrito: distTexto,
+      ciudad: provTexto,
+      departamento: depTexto,
+      referencia: '',
+      latitud: latFinal,
+      longitud: lngFinal,
+      telefono: (usuario as any)?.telefono || '',
+      notas: '',
+    });
+
+    // 2. Registrar en Mis Direcciones si no es duplicado exacto
+    if (dirTexto) {
+      const actual = obtenerMisDirecciones(usuario?.publicId);
+      const yaExiste = actual.some(
+        (d) =>
+          normalizarTexto(d.direccionExacta) === normalizarTexto(dirTexto) &&
+          normalizarTexto(d.distrito) === normalizarTexto(distTexto)
+      );
+      if (!yaExiste) {
+        agregarDireccionCliente(
+          {
+            etiqueta: etiq,
+            tipoIcono: icono,
+            direccionExacta: dirTexto,
+            distrito: distTexto,
+            ciudad: provTexto,
+            departamento: depTexto,
+            referencia: '',
+            latitud: latFinal,
+            longitud: lngFinal,
+            telefono: (usuario as any)?.telefono || '',
+            esPredeterminada: true,
+          },
+          usuario?.publicId
+        );
+      }
+      setMisDirecciones(obtenerMisDirecciones(usuario?.publicId));
+    }
+  };
 
   // Estado del distribuidor que vende actualmente
   const [distribuidoraSeleccionada, setDistribuidoraSeleccionada] = useState<any>(null);
@@ -1237,15 +1331,95 @@ export default function ProductosContent() {
               </label>
             </div>
 
+            {/* Mis ubicaciones guardadas (Casa, Trabajo, etc.) */}
+            {misDirecciones.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Mis ubicaciones guardadas
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {misDirecciones.slice(0, 5).map((dir) => (
+                    <button
+                      key={dir.id}
+                      type="button"
+                      onClick={() => {
+                        mantenerCoordsGpsRef.current = true;
+                        const distNorm = normalizarTexto(dir.distrito);
+                        distritoGpsRef.current = distNorm;
+                        setDireccionExacta(dir.direccionExacta);
+                        setDistritoSeleccionado(distNorm);
+                        if (dir.ciudad) setProvinciaSeleccionada(normalizarTexto(dir.ciudad));
+                        if (dir.departamento) setDeptoSeleccionado(normalizarTexto(dir.departamento));
+                        if (typeof dir.latitud === 'number' && typeof dir.longitud === 'number') {
+                          setLatitud(dir.latitud);
+                          setLongitud(dir.longitud);
+                        }
+                        establecerDireccionPredeterminada(dir.id, usuario?.publicId);
+                        guardarDireccionGas({
+                          direccionExacta: dir.direccionExacta,
+                          distrito: dir.distrito,
+                          ciudad: dir.ciudad,
+                          departamento: dir.departamento,
+                          referencia: dir.referencia || '',
+                          latitud: dir.latitud,
+                          longitud: dir.longitud,
+                          telefono: dir.telefono || '',
+                          notas: '',
+                        });
+                        setUbicacionConfirmada(true);
+                        setMostrarUbigeo(false);
+                      }}
+                      className="h-8 px-3 rounded-full bg-slate-100 hover:bg-[#000365] text-[#000365] hover:text-white border border-slate-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span>{dir.etiqueta}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Guardar esta ubicación como... */}
+            <div className="space-y-1.5 pt-1 border-t border-slate-100">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                Guardar esta ubicación como
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'casa', label: 'Casa' },
+                  { id: 'trabajo', label: 'Trabajo' },
+                  { id: 'departamento', label: 'Depa' },
+                  { id: 'otro', label: 'Otro' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setTipoIconoGuardar(opt.id as any);
+                      setEtiquetaUbicacionGuardar(opt.label);
+                    }}
+                    className={`h-7 px-3 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                      tipoIconoGuardar === opt.id
+                        ? 'bg-[#FF5722] text-white border-[#FF5722]'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
+                registrarUbicacionGuardada();
                 setUbicacionConfirmada(true);
                 setMostrarUbigeo(false);
               }}
               className="w-full h-10 rounded-xl bg-[#000480] hover:bg-[#000365] text-white text-xs font-bold transition cursor-pointer"
             >
-              Ver distribuidores en {distritoSeleccionado}
+              Guardar como {etiquetaUbicacionGuardar} y ver distribuidores
             </button>
           </div>
         </div>
@@ -1275,6 +1449,7 @@ export default function ProductosContent() {
                 onBuscarDireccion={(e) => {
                   e.preventDefault();
                   handleBuscarDireccion(e);
+                  registrarUbicacionGuardada();
                   setUbicacionConfirmada(true);
                 }}
                 onAbrirModalUbicacion={() => {
@@ -1782,7 +1957,7 @@ export default function ProductosContent() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${totalItems > 0 ? 'pb-28 md:pb-2' : 'pb-20 md:pb-2'}`}>
                     {productosFiltrados.map((prod) => {
                       const cantidadEnCarrito = carrito[prod.publicId] || 0;
 
@@ -1875,13 +2050,17 @@ export default function ProductosContent() {
                     })}
                   </div>
 
-                  {/* Barra inferior de pedido flotante cuando hay productos */}
+                  {/* Barra inferior de pedido flotante cuando hay productos (siempre arriba del BottomNav móvil) */}
                   {totalItems > 0 && (
-                    <div className="sticky bottom-4 z-30 pt-2">
+                    <div
+                      className={`fixed inset-x-3 z-[60] md:sticky md:bottom-4 md:inset-x-auto md:z-30 md:pt-2 ${
+                        esRutaCliente ? 'bottom-[76px]' : 'bottom-3'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => setDrawerCarritoAbierto(true)}
-                        className="w-full h-12 px-5 rounded-xl bg-[#000480] hover:bg-[#000365] text-white shadow-xl flex items-center justify-between gap-3 cursor-pointer transition"
+                        className="w-full h-12 px-5 rounded-xl bg-[#000480] hover:bg-[#000365] text-white shadow-2xl flex items-center justify-between gap-3 cursor-pointer transition"
                       >
                         <span className="inline-flex items-center gap-2.5 text-sm font-bold">
                           <span className="w-6 h-6 rounded-md bg-white/20 text-xs font-black flex items-center justify-center">
