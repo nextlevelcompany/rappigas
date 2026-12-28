@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
+import { MobilePedirMapaUber } from "@/components/pedir/MobilePedirMapaUber";
 
 const SelectorUbicacionMapa = dynamic(
   () =>
@@ -654,7 +655,11 @@ function PedirGasContenido() {
       {/* =========================================================================
           HEADER PRINCIPAL LIMPIO Y SEGURO
       ========================================================================= */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+      <header
+        className={`bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs ${
+          paso === 1 ? "hidden lg:block" : ""
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="hover:opacity-95 transition">
@@ -763,9 +768,43 @@ function PedirGasContenido() {
       </header>
 
       {/* =========================================================================
+          PASO 1 MÓVIL ESTILO UBER EATS (MAPA PRIMERO FULLSCREEN)
+      ========================================================================= */}
+      {paso === 1 && (
+        <MobilePedirMapaUber
+          latitud={latitud}
+          longitud={longitud}
+          direccionTexto={direccionTexto}
+          referenciaTexto={referenciaTexto}
+          obteniendoGps={obteniendoGps}
+          cargandoDistribuidores={cargandoDistribuidores}
+          distribuidorasDisponibles={distribuidorasDisponibles}
+          distribuidoraSeleccionadaId={distribuidoraSeleccionada?.publicId}
+          onCambiarDireccion={setDireccionTexto}
+          onCambiarReferencia={setReferenciaTexto}
+          onCambiarCoordenadas={(lat, lng) => {
+            setLatitud(lat);
+            setLongitud(lng);
+          }}
+          onSeleccionarZona={(zona) => {
+            setLatitud(zona.lat);
+            setLongitud(zona.lng);
+            setDireccionTexto(zona.dir);
+          }}
+          onSeleccionarDistribuidora={handleSeleccionarDesdeMapa}
+          onUsarGps={handleUsarGpsActual}
+          onConfirmar={() => consultarDistribuidores(latitud, longitud)}
+        />
+      )}
+
+      {/* =========================================================================
           CONTENIDO DINÁMICO POR PASOS
       ========================================================================= */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main
+        className={`flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 ${
+          paso === 1 ? "hidden lg:block" : ""
+        }`}
+      >
         {/* =====================================================================
             PASO 1: SELECCIÓN DE DIRECCIÓN Y MAPA (EN DOS COLUMNAS)
         ===================================================================== */}
