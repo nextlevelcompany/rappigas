@@ -13,6 +13,7 @@ COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install
 COPY frontend ./
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV BACKEND_INTERNAL_URL=http://localhost:8080
 RUN npm run build
 
 # Stage 3: Runner (Production)

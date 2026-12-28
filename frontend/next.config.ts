@@ -3,7 +3,11 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async rewrites() {
-    const backendUrl = process.env.BACKEND_INTERNAL_URL || "http://localhost:8080";
+    const defaultBackendUrl =
+      process.env.NODE_ENV === "production"
+        ? "http://backend:8080"
+        : "http://localhost:8080";
+    const backendUrl = process.env.BACKEND_INTERNAL_URL || defaultBackendUrl;
     return [
       {
         source: '/api/v1/:path*',
