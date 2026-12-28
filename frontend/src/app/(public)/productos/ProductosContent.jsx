@@ -43,6 +43,7 @@ import {
 } from '@/librerias/geo-utils';
 import { useAuthStore } from '@/store/auth-store';
 import { MobileProductosMapaUber } from '@/components/productos/MobileProductosMapaUber';
+import { MobileTiendaDidi } from '@/components/productos/MobileTiendaDidi';
 import './productos-store.css';
 import {
   sincronizarCarritoGasDesdeTienda,
@@ -1784,9 +1785,41 @@ export default function ProductosContent() {
             </>
           )}
 
-          {/* VISTA DE TIENDA DEL DISTRIBUIDOR (ESTILO UBER EATS — 1 SOLO GRID SIN ESPACIO VACÍO) */}
+          {/* VISTA DE TIENDA DEL DISTRIBUIDOR (MÓVIL DIDI + LAPTOP UBER EATS INTACTO) */}
           {vistaPrincipal === 'catalogo' && (
-            <div className="bg-white lg:rounded-2xl lg:border lg:border-slate-200/80 lg:shadow-xs px-3 pt-2 pb-4 sm:px-5 lg:p-6">
+            <>
+              <MobileTiendaDidi
+                distribuidoraSeleccionada={distribuidoraSeleccionada}
+                distritoSeleccionado={distritoSeleccionado}
+                busquedaTexto={busquedaTexto}
+                filtroTipoGas={filtroTipoGas}
+                productosFiltrados={productosFiltrados}
+                cargandoProductos={cargandoProductos}
+                carrito={carrito}
+                totalItems={totalItems}
+                totalFinal={totalFinal}
+                esRutaCliente={esRutaCliente}
+                estaAutenticado={estaAutenticado}
+                esClienteRol={usuario?.rol === 'CLIENTE'}
+                onCambiarBusqueda={setBusquedaTexto}
+                onCambiarTipoGas={setFiltroTipoGas}
+                onVolverMapa={() => setVistaPrincipal('mapa')}
+                onAbrirUbicacion={() => {
+                  setMostrarUbigeo(true);
+                  setAvisoUbicacionCerrado(true);
+                }}
+                onAbrirFichaProducto={(prod) => setProductoFichaModal(prod as any)}
+                onModificarCantidad={modificarCantidad}
+                onAbrirCarrito={() => setDrawerCarritoAbierto(true)}
+                onResetFiltrosYMapa={() => {
+                  setFiltroTipoGas('TODOS');
+                  setFiltroMarca('TODAS');
+                  setBusquedaTexto('');
+                  setVistaPrincipal('mapa');
+                }}
+              />
+
+              <div className="hidden lg:block bg-white lg:rounded-2xl lg:border lg:border-slate-200/80 lg:shadow-xs px-3 pt-2 pb-4 sm:px-5 lg:p-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
                 {/* COLUMNA IZQUIERDA UNIFICADA (SOLO LAPTOP >= lg) */}
                 <aside className="hidden lg:block lg:col-span-3 space-y-5 lg:sticky lg:top-[108px]">
@@ -2193,6 +2226,7 @@ export default function ProductosContent() {
                 </div>
               </div>
             </div>
+            </>
           )}
 
           {/* Mantener carrito lateral deshabilitado en modo Uber Eats (reemplazado por barra flotante) */}
