@@ -1082,7 +1082,7 @@ export default function CheckoutClientePage() {
       {/* ================================================================= */}
       {/* BARRA INFERIOR STICKY SOLO MÓVIL (< lg)                           */}
       {/* ================================================================= */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-6px_24px_rgba(0,0,0,0.08)]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-[60] bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-6px_24px_rgba(0,0,0,0.08)]">
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
           <div className="shrink-0">
             <span className="text-[10.5px] font-bold text-slate-500 uppercase block leading-none">
