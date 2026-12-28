@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { ubigeoApi } from '@/librerias/api/ubigeo.api';
 import { empresasApi, EmpresaDetalle } from '@/librerias/api/empresas.api';
+import { catalogoApi } from '@/librerias/api/catalogo.api';
 import {
   UBIGEO_COORDENADAS_PERU,
   obtenerCoordenadasPorUbigeo,
@@ -52,6 +53,7 @@ import {
   obtenerMisDirecciones,
   agregarDireccionCliente,
   establecerDireccionPredeterminada,
+  obtenerImagenProductoGas,
 } from '@/librerias/carrito-gas';
 
 // Import dinámico de Leaflet con SSR desactivado
@@ -478,6 +480,9 @@ export default function ProductosContent() {
   // Estado del distribuidor que vende actualmente
   const [distribuidoraSeleccionada, setDistribuidoraSeleccionada] = useState<any>(null);
   const [empresasReales, setEmpresasReales] = useState<EmpresaDetalle[]>([]);
+  const [productosEmpresa, setProductosEmpresa] = useState<any[]>([]);
+  const [cargandoProductos, setCargandoProductos] = useState<boolean>(false);
+  const ultimaEmpresaProductosRef = React.useRef<string | null>(null);
 
   // ---------------------------------------------------------------------------
   // 3. ESTADOS DE CARRITO Y COMPRA
@@ -882,24 +887,104 @@ export default function ProductosContent() {
     }
   }, [distribuidorasMapa, distribuidoraSeleccionada?.publicId]);
 
+  // Cargar catálogo REAL del distribuidor seleccionado desde el backend
+  useEffect(() => {
+    const empresaId = distribuidoraSeleccionada?.publicId;
+    if (!empresaId) return;
+
+    // Si cambió de distribuidora, limpiar el carrito para evitar UUIDs cruzados
+    if (ultimaEmpresaProductosRef.current && ultimaEmpresaProductosRef.current !== empresaId) {
+      setCarrito({});
+    }
+    ultimaEmpresaProductosRef.current = empresaId;
+
+    let cancelado = false;
+    setCargandoProductos(true);
+
+    catalogoApi
+      .listarProductosPublicos(empresaId)
+      .then((prods) => {
+        if (cancelado) return;
+        const activos = (Array.isArray(prods) ? prods : []).filter(
+          (p) => p.estado !== 'INACTIVO'
+        );
+        const normalizados = activos.map((p) => {
+          const marcaInferida =
+            (p as any).marca ||
+            (p.nombre?.toLowerCase().includes('solgas')
+              ? 'Solgas'
+              : p.nombre?.toLowerCase().includes('primax')
+              ? 'Primax Gas'
+              : p.nombre?.toLowerCase().includes('zeta')
+              ? 'Zeta Gas'
+              : p.nombre?.toLowerCase().includes('llama')
+              ? 'Llama Gas'
+              : distribuidoraSeleccionada?.nombreComercial || 'RappiGas');
+          return {
+            ...p,
+            marca: marcaInferida,
+            descripcion:
+              p.descripcion ||
+              'Gas GLP certificado con pesaje digital en puerta y precinto intacto Osinergmin.',
+            puntos: Math.max(10, Math.round(Number(p.precio || 0))),
+            norma: 'NTP 350.011',
+            garantia: 'Pesaje Digital en Puerta',
+            tiempoEstimado: `${distribuidoraSeleccionada?.tiempoMin || 20}-${distribuidoraSeleccionada?.tiempoMax || 30} min`,
+            imagenUrl: p.imagenUrl || obtenerImagenProductoGas(p),
+            especificaciones: {
+              capacidad:
+                p.tipoGas === 'GLP_45KG'
+                  ? '45 Kilogramos netos de GLP'
+                  : p.tipoGas === 'GLP_15KG'
+                  ? '15 Kilogramos netos de GLP'
+                  : '10 Kilogramos netos de GLP',
+              taraPromedio: p.tipoGas === 'GLP_45KG' ? '34 kg' : p.tipoGas === 'GLP_15KG' ? '14 kg' : '10.2 kg',
+              valvula: p.tipoValvula === 'ROSCA' ? 'Rosca tradicional POL' : 'Click-On antifugas',
+              certificacion: 'Osinergmin & NTP 350.011',
+              seguridad: 'Termosello original de planta',
+              ideal: 'Hogares y negocios con entrega express',
+            },
+          };
+        });
+        setProductosEmpresa(normalizados);
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setProductosEmpresa([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setCargandoProductos(false);
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [distribuidoraSeleccionada?.publicId]);
+
+  // Fuente única de productos: catálogo real del distribuidor seleccionado
+  const productosDisponibles = productosEmpresa;
+
   // ---------------------------------------------------------------------------
   // FILTRADO DINÁMICO DE PRODUCTOS
   // ---------------------------------------------------------------------------
   const productosFiltrados = useMemo(() => {
-    return PRODUCTOS_CATALOGO.filter((prod) => {
+    return productosDisponibles.filter((prod) => {
       const cumpleTipo =
         filtroTipoGas === 'TODOS' || prod.tipoGas === filtroTipoGas;
       const cumpleMarca =
-        filtroMarca === 'TODAS' || prod.marca.toLowerCase().includes(filtroMarca.toLowerCase());
+        filtroMarca === 'TODAS' || (prod.marca || '').toLowerCase().includes(filtroMarca.toLowerCase());
       const cumpleBusqueda =
         !busquedaTexto ||
-        prod.nombre.toLowerCase().includes(busquedaTexto.toLowerCase()) ||
-        prod.descripcion.toLowerCase().includes(busquedaTexto.toLowerCase()) ||
-        prod.sku.toLowerCase().includes(busquedaTexto.toLowerCase());
+        (prod.nombre || '').toLowerCase().includes(busquedaTexto.toLowerCase()) ||
+        (prod.descripcion || '').toLowerCase().includes(busquedaTexto.toLowerCase()) ||
+        (prod.sku || '').toLowerCase().includes(busquedaTexto.toLowerCase());
 
       return cumpleTipo && cumpleMarca && cumpleBusqueda;
     });
-  }, [filtroTipoGas, filtroMarca, busquedaTexto]);
+  }, [productosDisponibles, filtroTipoGas, filtroMarca, busquedaTexto]);
 
   // ---------------------------------------------------------------------------
   // MANEJO DE CARRITO
@@ -919,17 +1004,17 @@ export default function ProductosContent() {
 
   const subtotal = useMemo(() => {
     return Object.entries(carrito).reduce((sum, [id, cant]) => {
-      const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+      const prod = productosDisponibles.find((p) => p.publicId === id);
       return sum + (prod ? prod.precio * cant : 0);
     }, 0);
-  }, [carrito]);
+  }, [carrito, productosDisponibles]);
 
   const puntosTotales = useMemo(() => {
     return Object.entries(carrito).reduce((sum, [id, cant]) => {
-      const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+      const prod = productosDisponibles.find((p) => p.publicId === id);
       return sum + (prod ? prod.puntos * cant : 0);
     }, 0);
-  }, [carrito]);
+  }, [carrito, productosDisponibles]);
 
   const totalFinal = Math.max(0, subtotal - descuentoCupon);
   const totalItems = Object.values(carrito).reduce((a, b) => a + b, 0);
@@ -964,7 +1049,7 @@ export default function ProductosContent() {
     // Sincronizar hacia el almacenamiento global de RappiGas
     sincronizarCarritoGasDesdeTienda(
       carrito,
-      PRODUCTOS_CATALOGO as any,
+      productosDisponibles as any,
       distribuidoraSeleccionada
     );
     guardarEmpresaSeleccionada(distribuidoraSeleccionada);
@@ -992,7 +1077,7 @@ export default function ProductosContent() {
   const handleIrARegistro = () => {
     sincronizarCarritoGasDesdeTienda(
       carrito,
-      PRODUCTOS_CATALOGO as any,
+      productosDisponibles as any,
       distribuidoraSeleccionada
     );
     guardarEmpresaSeleccionada(distribuidoraSeleccionada);
@@ -1013,7 +1098,7 @@ export default function ProductosContent() {
   const handleIrALogin = () => {
     sincronizarCarritoGasDesdeTienda(
       carrito,
-      PRODUCTOS_CATALOGO as any,
+      productosDisponibles as any,
       distribuidoraSeleccionada
     );
     guardarEmpresaSeleccionada(distribuidoraSeleccionada);
@@ -1035,7 +1120,7 @@ export default function ProductosContent() {
 
     const lineasProductos = Object.entries(carrito)
       .map(([id, cant]) => {
-        const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+        const prod = productosDisponibles.find((p) => p.publicId === id);
         if (!prod) return null;
         return `• ${cant}x ${prod.nombre} (S/ ${(prod.precio * cant).toFixed(2)})`;
       })
@@ -1958,7 +2043,34 @@ export default function ProductosContent() {
                   </div>
 
                   <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${totalItems > 0 ? 'pb-28 md:pb-2' : 'pb-20 md:pb-2'}`}>
-                    {productosFiltrados.map((prod) => {
+                    {cargandoProductos && (
+                      <div className="col-span-full py-10 text-center text-xs font-semibold text-slate-500 animate-pulse">
+                        Cargando catálogo real de {distribuidoraSeleccionada?.nombreComercial || 'la distribuidora'}...
+                      </div>
+                    )}
+                    {!cargandoProductos && productosFiltrados.length === 0 && (
+                      <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 py-10 px-4 text-center space-y-2">
+                        <p className="text-sm font-bold text-[#000365]">
+                          Esta distribuidora aún no tiene productos publicados con estos filtros.
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Prueba cambiando los filtros o elige otra distribuidora en el mapa.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFiltroTipoGas('TODOS');
+                            setFiltroMarca('TODAS');
+                            setBusquedaTexto('');
+                            setVistaPrincipal('mapa');
+                          }}
+                          className="mt-2 h-9 px-4 rounded-full bg-[#000365] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Elegir otra distribuidora
+                        </button>
+                      </div>
+                    )}
+                    {!cargandoProductos && productosFiltrados.map((prod) => {
                       const cantidadEnCarrito = carrito[prod.publicId] || 0;
 
                       return (
@@ -2359,7 +2471,7 @@ export default function ProductosContent() {
             ) : (
               <div className="bg-white rounded-xl p-2.5 border border-orange-100 shadow-2xs divide-y divide-slate-100 max-h-56 overflow-y-auto pr-1 space-y-1">
                 {Object.entries(carrito).map(([id, cant]) => {
-                  const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+                  const prod = productosDisponibles.find((p) => p.publicId === id);
                   if (!prod) return null;
 
                   return (
@@ -2978,7 +3090,7 @@ export default function ProductosContent() {
                 </div>
               ) : (
                 Object.entries(carrito).map(([id, cant]) => {
-                  const prod = PRODUCTOS_CATALOGO.find((p) => p.publicId === id);
+                  const prod = productosDisponibles.find((p) => p.publicId === id);
                   if (!prod) return null;
 
                   return (
