@@ -41,6 +41,7 @@ import {
   obtenerCoordenadasDistribuidora,
 } from '@/librerias/geo-utils';
 import { useAuthStore } from '@/store/auth-store';
+import { MobileProductosMapaUber } from '@/components/productos/MobileProductosMapaUber';
 import './productos-store.css';
 import {
   sincronizarCarritoGasDesdeTienda,
@@ -998,9 +999,9 @@ export default function ProductosContent() {
   return (
     <div className="rg-store-page w-full">
       {/* --------------------------------------------------------------------- */}
-      {/* 1. BANNER FULL-WIDTH LIMPIO (SIN FOTOS, BOTÓN TAMAÑO MENÚ)            */}
+      {/* 1. BANNER FULL-WIDTH LIMPIO (OCULTO EN MÓVIL CUANDO ESTÁ EL MAPA)     */}
       {/* --------------------------------------------------------------------- */}
-      <div className="rg-store-hero">
+      <div className={`rg-store-hero ${vistaPrincipal === 'mapa' ? 'hidden lg:block' : ''}`}>
         <div className="rg-store-hero-inner">
           <div className="rg-store-hero-content">
             <h1>
@@ -1075,7 +1076,13 @@ export default function ProductosContent() {
         </div>
       </div>
 
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-4 md:pt-5 pb-14 space-y-4 font-sans">
+    <div
+      className={
+        vistaPrincipal === 'mapa'
+          ? 'w-full lg:max-w-7xl lg:mx-auto lg:px-6 lg:pt-5 lg:pb-14 lg:space-y-4 font-sans'
+          : 'w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-4 md:pt-5 pb-14 space-y-4 font-sans'
+      }
+    >
 
       {/* --------------------------------------------------------------------- */}
       {/* 2. MODAL DE UBICACIÓN (se abre desde el botón del banner)             */}
@@ -1251,9 +1258,49 @@ export default function ProductosContent() {
         {/* COLUMNA PRINCIPAL */}
         <div className="space-y-4">
 
-          {/* VISTA DE BUSCADOR DE DISTRIBUIDORES (ESTILO STORE LOCATOR) */}
+          {/* VISTA DE BUSCADOR DE DISTRIBUIDORES (MÓVIL UBER EATS + LAPTOP STORE LOCATOR) */}
           {vistaPrincipal === 'mapa' && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in duration-150">
+            <>
+              <MobileProductosMapaUber
+                latitud={latitud}
+                longitud={longitud}
+                distritoSeleccionado={distritoSeleccionado}
+                provinciaSeleccionada={provinciaSeleccionada}
+                direccionExacta={direccionExacta}
+                obteniendoGps={obteniendoGps}
+                buscandoDireccion={buscandoDireccion}
+                distribuidorasMapa={distribuidorasMapa}
+                distribuidoraSeleccionada={distribuidoraSeleccionada}
+                onCambiarDireccionExacta={setDireccionExacta}
+                onBuscarDireccion={(e) => {
+                  e.preventDefault();
+                  handleBuscarDireccion(e);
+                  setUbicacionConfirmada(true);
+                }}
+                onAbrirModalUbicacion={() => {
+                  setMostrarUbigeo(true);
+                  setAvisoUbicacionCerrado(true);
+                }}
+                onUsarGps={() => {
+                  handleUsarGps();
+                  setUbicacionConfirmada(true);
+                }}
+                onCambiarUbicacionMapa={handleCambiarUbicacionMapa}
+                onSeleccionarDistribuidora={(dist) => {
+                  seleccionManualEmpresaRef.current = true;
+                  setDistribuidoraSeleccionada(dist);
+                  guardarEmpresaSeleccionada(dist);
+                }}
+                onVerTienda={(dist) => {
+                  seleccionManualEmpresaRef.current = true;
+                  setDistribuidoraSeleccionada(dist);
+                  guardarEmpresaSeleccionada(dist);
+                  setVistaPrincipal('catalogo');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+
+              <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in duration-150">
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 {/* COLUMNA IZQUIERDA: Buscador integrado + Lista de distribuidores */}
                 <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white lg:h-[540px]">
@@ -1474,6 +1521,7 @@ export default function ProductosContent() {
                 </div>
               </div>
             </div>
+            </>
           )}
 
           {/* VISTA DE TIENDA DEL DISTRIBUIDOR (ESTILO UBER EATS — 1 SOLO GRID SIN ESPACIO VACÍO) */}
