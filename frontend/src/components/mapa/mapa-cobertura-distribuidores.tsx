@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { EmpresaDetalle } from "@/librerias/api/empresas.api";
@@ -20,6 +20,8 @@ interface MapaCoberturaDistribuidoresProps {
   onSeleccionarDistribuidora: (dist: EmpresaDetalle) => void;
   onCambiarUbicacionCliente?: (lat: number, lng: number) => void;
   permitirMoverCliente?: boolean;
+  estiloMapa?: "estandar" | "plomo";
+  desplazarControlesTop?: boolean;
 }
 
 // Icono personalizado para el punto del cliente
@@ -140,12 +142,15 @@ export function MapaCoberturaDistribuidores({
   onSeleccionarDistribuidora,
   onCambiarUbicacionCliente,
   permitirMoverCliente = false,
+  estiloMapa = "estandar",
+  desplazarControlesTop = false,
 }: MapaCoberturaDistribuidoresProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerClienteRef = useRef<L.Marker | null>(null);
   const circleClienteRef = useRef<L.Circle | null>(null);
   const distLayerRef = useRef<L.LayerGroup | null>(null);
+  const [arrastrandoCliente, setArrastrandoCliente] = useState(false);
 
   // Mantener referencias actualizadas de callbacks para evitar re-crear el mapa
   const onCambiarUbicacionClienteRef = useRef(onCambiarUbicacionCliente);
@@ -169,14 +174,30 @@ export function MapaCoberturaDistribuidores({
     const mapa = L.map(mapContainerRef.current, {
       center: [latCliente, lngCliente],
       zoom: 14,
-      zoomControl: true,
+      zoomControl: !desplazarControlesTop,
     });
+
+    if (desplazarControlesTop) {
+      const zoomCtrl = L.control.zoom({ position: "topleft" }).addTo(mapa);
+      const zoomEl = zoomCtrl.getContainer();
+      if (zoomEl) {
+        zoomEl.style.marginTop = "64px";
+      }
+    }
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | RappiGas',
       maxZoom: 19,
     }).addTo(mapa);
+
+    if (estiloMapa === "plomo") {
+      const tilePane = mapa.getPane("tilePane");
+      if (tilePane) {
+        tilePane.style.filter =
+          "grayscale(100%) brightness(1.05) contrast(0.88) opacity(0.9)";
+      }
+    }
 
     // Capa de distribuidores
     const distLayer = L.layerGroup().addTo(mapa);
@@ -185,9 +206,9 @@ export function MapaCoberturaDistribuidores({
     // Círculo de cobertura del cliente
     const circle = L.circle([latCliente, lngCliente], {
       radius: 2600,
-      color: "#ea580c",
-      fillColor: "#ea580c",
-      fillOpacity: 0.06,
+      color: estiloMapa === "plomo" ? (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#14A3A8") : "#ea580c",
+      fillColor: estiloMapa === "plomo" ? (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#14A3A8") : "#ea580c",
+      fillOpacity: estiloMapa === "plomo" ? 0.08 : 0.06,
       weight: 1.5,
       dashArray: "4, 6",
     }).addTo(mapa);
@@ -208,7 +229,18 @@ export function MapaCoberturaDistribuidores({
       </div>`
     );
 
+    markerCliente.on("dragstart", () => {
+      setArrastrandoCliente(true);
+      markerCliente.closePopup();
+    });
+
+    markerCliente.on("drag", () => {
+      const pos = markerCliente.getLatLng();
+      circle.setLatLng(pos);
+    });
+
     markerCliente.on("dragend", () => {
+      setArrastrandoCliente(false);
       const pos = markerCliente.getLatLng();
       const lat = Number(pos.lat.toFixed(6));
       const lng = Number(pos.lng.toFixed(6));
@@ -417,8 +449,25 @@ export function MapaCoberturaDistribuidores({
     <div className="relative w-full h-full min-h-[220px] rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 shadow-inner">
       <div ref={mapContainerRef} className="w-full h-full min-h-[220px] z-0" />
 
+      {/* Aviso instantáneo mientras el usuario arrastra la casita */}
+      {arrastrandoCliente && (
+        <div
+          role="status"
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 ${
+            desplazarControlesTop ? "top-[64px]" : "top-3"
+          } z-[470] px-3.5 py-1.5 rounded-full bg-[#03246b] text-white text-[11px] font-bold shadow-[0_6px_20px_rgba(3,36,107,0.35)] border border-white/25 inline-flex items-center gap-2 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150`}
+        >
+          <span className="size-2 rounded-full bg-[#FF5722] animate-ping shrink-0" />
+          <span>Suelta para actualizar tu dirección</span>
+        </div>
+      )}
+
       {/* Botones de control rápido sobre el mapa */}
-      <div className="absolute top-2 right-2 z-[400] flex flex-col gap-1.5">
+      <div
+        className={`absolute ${
+          desplazarControlesTop ? "top-[64px] right-2.5" : "top-2 right-2"
+        } z-[400] flex flex-col gap-1.5`}
+      >
         <button
           type="button"
           onClick={handleCentrarCliente}
@@ -430,7 +479,11 @@ export function MapaCoberturaDistribuidores({
         <button
           type="button"
           onClick={handleVerTodosDistribuidores}
-          className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition cursor-pointer"
+          className={`px-2.5 py-1 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition cursor-pointer ${
+            estiloMapa === "plomo"
+              ? "bg-primary hover:opacity-90 text-primary-foreground"
+              : "bg-orange-600 hover:bg-orange-700"
+          }`}
           title="Ver todos los distribuidores en el mapa"
         >
           <span>🗺️ Ver Todos ({distribuidoras.length})</span>

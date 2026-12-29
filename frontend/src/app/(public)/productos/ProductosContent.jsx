@@ -29,6 +29,9 @@ import {
   UserPlus,
   Gift,
   Navigation,
+  Phone,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { ubigeoApi } from '@/librerias/api/ubigeo.api';
 import { empresasApi, EmpresaDetalle } from '@/librerias/api/empresas.api';
@@ -385,6 +388,11 @@ export default function ProductosContent() {
   const [filtroTipoGas, setFiltroTipoGas] = useState<string>('TODOS');
   const [filtroMarca, setFiltroMarca] = useState<string>('TODAS');
   const [vistaPrincipal, setVistaPrincipal] = useState<'catalogo' | 'mapa'>('mapa');
+  const [busquedaTiendaLista, setBusquedaTiendaLista] = useState<string>('');
+  const [mostrarPopupMapa, setMostrarPopupMapa] = useState<boolean>(true);
+  const [ubicacionPendienteGuardar, setUbicacionPendienteGuardar] = useState<boolean>(false);
+  const [actualizandoDireccionPin, setActualizandoDireccionPin] = useState<boolean>(false);
+  const [direccionGuardadaAviso, setDireccionGuardadaAviso] = useState<boolean>(false);
   const [mostrarUbigeo, setMostrarUbigeo] = useState<boolean>(false);
   const [ubicacionConfirmada, setUbicacionConfirmada] = useState<boolean>(false);
   const [avisoUbicacionCerrado, setAvisoUbicacionCerrado] = useState<boolean>(false);
@@ -751,6 +759,9 @@ export default function ProductosContent() {
     seleccionManualEmpresaRef.current = false;
     setLatitud(lat);
     setLongitud(lng);
+    setUbicacionPendienteGuardar(true);
+    setDireccionGuardadaAviso(false);
+    setActualizandoDireccionPin(true);
 
     try {
       const info = await geocodificarInversaPeru(lat, lng);
@@ -768,6 +779,8 @@ export default function ProductosContent() {
       }
     } catch {
       // Silencioso
+    } finally {
+      setActualizandoDireccionPin(false);
     }
   };
 
@@ -1179,87 +1192,159 @@ export default function ProductosContent() {
   return (
     <div className="rg-store-page w-full">
       {/* --------------------------------------------------------------------- */}
-      {/* 1. BANNER FULL-WIDTH LIMPIO (OCULTO EN MÓVIL ESTILO APP UBER EATS)    */}
+      {/* 1. ENCABEZADO DESKTOP: COMPACTO EN /cliente/tienda, BANNER EN PÚBLICO */}
       {/* --------------------------------------------------------------------- */}
-      <div className="rg-store-hero hidden lg:block">
-        <div className="rg-store-hero-inner">
-          <div className="rg-store-hero-content">
-            <h1>
-              <span className="rg-store-hero-title-full">Catálogo Oficial de Productos de Gas</span>
-              <span className="rg-store-hero-title-short">Catálogo</span>
-            </h1>
-            <div className="rg-store-hero-features">
-              <div className="rg-store-hero-feat">
-                <Truck />
-                <span>Despacho express a domicilio</span>
-              </div>
-              <div className="rg-store-hero-feat">
-                <Scale />
-                <span>Peso exacto verificado</span>
-              </div>
-              <div className="rg-store-hero-feat">
-                <ShieldCheck />
-                <span>Seguridad Osinergmin</span>
-              </div>
+      {esRutaCliente ? (
+        <div className="hidden lg:block w-full bg-white border-b border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 className="text-[18px] font-extrabold text-[#0B304D] tracking-tight truncate">
+                {vistaPrincipal === 'mapa' ? 'Tiendas cerca de ti' : 'Catálogo de productos'}
+              </h1>
+              {vistaPrincipal === 'mapa' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
+                  {distribuidorasMapa.length} disponibles
+                </span>
+              )}
             </div>
-          </div>
 
-          <div className="rg-store-hero-actions">
-            <div className="rg-store-loc-wrap">
+            <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setMostrarUbigeo(true);
                   setAvisoUbicacionCerrado(true);
                 }}
-                className={`rg-store-loc-btn${!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado ? ' rg-store-loc-btn--pulse' : ''}`}
+                className="h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[#0B304D] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 title="Cambiar dirección o zona de entrega"
               >
-                <MapPin />
-                <span>{ubicacionConfirmada ? distritoSeleccionado : 'Tu ubicación'}</span>
-                <span style={{ opacity: 0.75, fontSize: '10px' }}>▾</span>
+                <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="max-w-[150px] truncate">
+                  {ubicacionConfirmada ? distritoSeleccionado : 'Tu ubicación'}
+                </span>
+                <span className="text-slate-400 text-[10px]">▾</span>
               </button>
 
-              {!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado && !mostrarUbigeo && (
-                <div className="rg-loc-callout" role="status">
-                  <div
-                    className="rg-loc-callout-text"
-                    onClick={() => {
-                      setMostrarUbigeo(true);
-                      setAvisoUbicacionCerrado(true);
-                    }}
-                  >
-                    <strong>Agrega tu dirección</strong>
-                    para buscar un distribuidor cercano.
-                  </div>
-                  <button
-                    type="button"
-                    className="rg-loc-callout-close"
-                    onClick={() => setAvisoUbicacionCerrado(true)}
-                    aria-label="Cerrar aviso"
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
+              <div
+                className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200"
+                role="tablist"
+                aria-label="Cambiar vista"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={vistaPrincipal === 'mapa'}
+                  onClick={() => setVistaPrincipal('mapa')}
+                  className={`h-8 px-3 rounded-md text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                    vistaPrincipal === 'mapa'
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-slate-600 hover:text-[#0B304D]'
+                  }`}
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  <span>Tiendas</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={vistaPrincipal === 'catalogo'}
+                  onClick={() => setVistaPrincipal('catalogo')}
+                  className={`h-8 px-3 rounded-md text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                    vistaPrincipal === 'catalogo'
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-slate-600 hover:text-[#0B304D]'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Catálogo</span>
+                </button>
+              </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setVistaPrincipal(vistaPrincipal === 'mapa' ? 'catalogo' : 'mapa')}
-              className="rg-store-hero-cta"
-            >
-              <span>{vistaPrincipal === 'mapa' ? 'Ver Catálogo' : 'Ver Mapa'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="rg-store-hero hidden lg:block">
+          <div className="rg-store-hero-inner">
+            <div className="rg-store-hero-content">
+              <h1>
+                <span className="rg-store-hero-title-full">Catálogo Oficial de Productos de Gas</span>
+                <span className="rg-store-hero-title-short">Catálogo</span>
+              </h1>
+              <div className="rg-store-hero-features">
+                <div className="rg-store-hero-feat">
+                  <Truck />
+                  <span>Despacho express a domicilio</span>
+                </div>
+                <div className="rg-store-hero-feat">
+                  <Scale />
+                  <span>Peso exacto verificado</span>
+                </div>
+                <div className="rg-store-hero-feat">
+                  <ShieldCheck />
+                  <span>Seguridad Osinergmin</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="rg-store-hero-actions">
+              <div className="rg-store-loc-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMostrarUbigeo(true);
+                    setAvisoUbicacionCerrado(true);
+                  }}
+                  className={`rg-store-loc-btn${!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado ? ' rg-store-loc-btn--pulse' : ''}`}
+                  title="Cambiar dirección o zona de entrega"
+                >
+                  <MapPin />
+                  <span>{ubicacionConfirmada ? distritoSeleccionado : 'Tu ubicación'}</span>
+                  <span style={{ opacity: 0.75, fontSize: '10px' }}>▾</span>
+                </button>
+
+                {!estaAutenticado && !ubicacionConfirmada && !avisoUbicacionCerrado && !mostrarUbigeo && (
+                  <div className="rg-loc-callout" role="status">
+                    <div
+                      className="rg-loc-callout-text"
+                      onClick={() => {
+                        setMostrarUbigeo(true);
+                        setAvisoUbicacionCerrado(true);
+                      }}
+                    >
+                      <strong>Agrega tu dirección</strong>
+                      para buscar un distribuidor cercano.
+                    </div>
+                    <button
+                      type="button"
+                      className="rg-loc-callout-close"
+                      onClick={() => setAvisoUbicacionCerrado(true)}
+                      aria-label="Cerrar aviso"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setVistaPrincipal(vistaPrincipal === 'mapa' ? 'catalogo' : 'mapa')}
+                className="rg-store-hero-cta"
+              >
+                <span>{vistaPrincipal === 'mapa' ? 'Ver Catálogo' : 'Ver Mapa'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     <div
       className={
         vistaPrincipal === 'mapa'
-          ? 'w-full lg:max-w-7xl lg:mx-auto lg:px-6 lg:pt-5 lg:pb-14 lg:space-y-4 font-sans'
+          ? esRutaCliente
+            ? 'w-full lg:max-w-7xl lg:mx-auto lg:px-6 lg:pt-4 lg:pb-10 lg:space-y-4 font-sans'
+            : 'w-full lg:max-w-7xl lg:mx-auto lg:px-6 lg:pt-5 lg:pb-14 lg:space-y-4 font-sans'
           : 'w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-4 md:pt-5 pb-14 space-y-4 font-sans'
       }
     >
@@ -1529,6 +1614,9 @@ export default function ProductosContent() {
                 direccionExacta={direccionExacta}
                 obteniendoGps={obteniendoGps}
                 buscandoDireccion={buscandoDireccion}
+                ubicacionPendienteGuardar={ubicacionPendienteGuardar}
+                actualizandoDireccionPin={actualizandoDireccionPin}
+                direccionGuardadaAviso={direccionGuardadaAviso}
                 distribuidorasMapa={distribuidorasMapa}
                 distribuidoraSeleccionada={distribuidoraSeleccionada}
                 onCambiarDireccionExacta={setDireccionExacta}
@@ -1547,6 +1635,16 @@ export default function ProductosContent() {
                   setUbicacionConfirmada(true);
                 }}
                 onCambiarUbicacionMapa={handleCambiarUbicacionMapa}
+                onGuardarUbicacion={() => {
+                  registrarUbicacionGuardada();
+                  setUbicacionConfirmada(true);
+                  setUbicacionPendienteGuardar(false);
+                  setDireccionGuardadaAviso(true);
+                  setTimeout(() => setDireccionGuardadaAviso(false), 2800);
+                }}
+                onDescartarUbicacionPendiente={() =>
+                  setUbicacionPendienteGuardar(false)
+                }
                 onSeleccionarDistribuidora={(dist) => {
                   seleccionManualEmpresaRef.current = true;
                   setDistribuidoraSeleccionada(dist);
@@ -1561,227 +1659,430 @@ export default function ProductosContent() {
                 }}
               />
 
-              <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in duration-150">
-              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                {/* COLUMNA IZQUIERDA: Buscador integrado + Lista de distribuidores */}
-                <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white lg:h-[540px]">
-                  {/* Barra de búsqueda integrada arriba */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleBuscarDireccion(e);
-                      setUbicacionConfirmada(true);
-                    }}
-                    className="p-3.5 border-b border-slate-100 flex items-center gap-2 shrink-0"
-                  >
-                    <div className="relative flex-1 min-w-0">
-                      <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={direccionExacta}
-                        onChange={(e) => setDireccionExacta(e.target.value)}
-                        placeholder={`${distritoSeleccionado}, ${provinciaSeleccionada}`}
-                        className="w-full h-10 pl-9 pr-3 rounded-lg bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-slate-300 text-xs font-semibold text-[#000365] placeholder:text-slate-500 focus:outline-hidden transition"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={buscandoDireccion}
-                      className="h-10 px-4 rounded-lg bg-[#000365] hover:bg-[#000480] disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer"
-                    >
-                      {buscandoDireccion ? '...' : 'Buscar'}
-                    </button>
-                  </form>
+              {/* STORE LOCATOR DESKTOP MINIMALISTA (MÓVIL INTACTO ARRIBA) */}
+              {(() => {
+                const terminoFiltro = normalizarTexto(busquedaTiendaLista);
+                const tiendasFiltradas = terminoFiltro
+                  ? distribuidorasMapa.filter(
+                      (d) =>
+                        normalizarTexto(d.nombreComercial).includes(terminoFiltro) ||
+                        normalizarTexto(d.direccionFiscal).includes(terminoFiltro) ||
+                        normalizarTexto(d.zonaNombre).includes(terminoFiltro)
+                    )
+                  : distribuidorasMapa;
+                const sinCoberturaCercana =
+                  typeof tiendasFiltradas[0]?.distanciaKm === 'number' &&
+                  tiendasFiltradas[0].distanciaKm > 10;
 
-                  {/* Lista vertical scrolleable de tiendas */}
-                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                    {distribuidorasMapa.map((dist, idx) => {
-                      const esSeleccionado = dist.publicId === distribuidoraSeleccionada?.publicId;
-                      const thumbSrc =
-                        idx % 3 === 0
-                          ? '/products/balon-10kg-premium.png'
-                          : idx % 3 === 1
-                          ? '/products/balon-10kg-solgas.png'
-                          : '/products/balon-10kg-rosca.png';
-                      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${dist.latitud},${dist.longitud}`;
-
-                      return (
-                        <div
-                          key={dist.publicId}
-                          onClick={() => {
-                            seleccionManualEmpresaRef.current = true;
-                            setDistribuidoraSeleccionada(dist);
-                            guardarEmpresaSeleccionada(dist);
-                          }}
-                          className={`relative p-4 cursor-pointer transition-colors ${
-                            esSeleccionado
-                              ? 'bg-[#FF5722]/10 border-l-4 border-l-[#FF5722]'
-                              : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3.5">
-                            {/* Miniatura cuadrada */}
-                            <div
-                              className={`w-16 h-16 rounded-xl shrink-0 overflow-hidden border flex items-center justify-center p-1.5 ${
-                                esSeleccionado
-                                  ? 'bg-white border-[#FF5722]/40 shadow-xs'
-                                  : 'bg-slate-50 border-slate-200'
-                              }`}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={thumbSrc}
-                                alt={dist.nombreComercial}
-                                className="max-h-full max-w-full object-contain"
-                              />
-                            </div>
-
-                            {/* Contenido */}
-                            <div className="flex-1 min-w-0 space-y-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <h5 className="font-extrabold text-[#000365] text-[13.5px] leading-snug line-clamp-1">
-                                  {dist.nombreComercial}
-                                </h5>
-                                {typeof dist.distanciaKm === 'number' && (
-                                  <span className="text-[11.5px] font-bold text-[#000365] whitespace-nowrap shrink-0">
-                                    {dist.distanciaKm.toFixed(1)} km
-                                  </span>
-                                )}
-                              </div>
-
-                              <p className="text-[11.5px] text-slate-500 line-clamp-2 leading-snug">
-                                {dist.direccionFiscal} · {dist.tiempoMin}-{dist.tiempoMax} min
-                              </p>
-
-                              {/* 2 botones pill estilo store locator */}
-                              <div className="flex flex-wrap items-center gap-2 pt-2">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    seleccionManualEmpresaRef.current = true;
-                                    setDistribuidoraSeleccionada(dist);
-                                    guardarEmpresaSeleccionada(dist);
-                                    setVistaPrincipal('catalogo');
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  className={`h-8 px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer whitespace-nowrap ${
-                                    esSeleccionado
-                                      ? 'bg-[#000365] hover:bg-[#000480] text-white border-[#000365]'
-                                      : 'bg-white hover:bg-slate-100 text-[#000365] border-slate-300'
-                                  }`}
-                                >
-                                  <Store className="w-3.5 h-3.5" />
-                                  <span>Ver tienda</span>
-                                </button>
-
-                                <a
-                                  href={gmapsUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="h-8 px-3 rounded-full bg-white hover:bg-slate-100 text-[#000365] border border-slate-300 text-[11px] font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
-                                >
-                                  <Navigation className="w-3 h-3" />
-                                  <span>Cómo llegar</span>
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* COLUMNA DERECHA: Mapa full-bleed con tarjeta flotante de la tienda elegida */}
-                <div className="lg:col-span-7 relative w-full h-[400px] sm:h-[460px] lg:h-[540px] bg-slate-100">
-                  <MapaCoberturaDistribuidores
-                    latCliente={latitud}
-                    lngCliente={longitud}
-                    direccionCliente={
-                      direccionExacta
-                        ? `${direccionExacta} (${distritoSeleccionado}, ${provinciaSeleccionada})`
-                        : `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`
-                    }
-                    distribuidoras={distribuidorasMapa as any}
-                    distribuidoraSeleccionadaId={distribuidoraSeleccionada?.publicId}
-                    onSeleccionarDistribuidora={(dist) => {
-                      seleccionManualEmpresaRef.current = true;
-                      setDistribuidoraSeleccionada(dist);
-                      guardarEmpresaSeleccionada(dist);
-                    }}
-                    permitirMoverCliente={true}
-                    onCambiarUbicacionCliente={handleCambiarUbicacionMapa}
-                  />
-
-                  {/* Botón flotante "Mi ubicación actual" abajo a la izquierda */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleUsarGps();
-                      setUbicacionConfirmada(true);
-                    }}
-                    disabled={obteniendoGps}
-                    className="absolute bottom-3 left-3 z-[450] h-9 px-3 rounded-lg bg-white hover:bg-slate-50 text-[#000365] border border-slate-200 shadow-md text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
-                  >
-                    <Navigation className={`w-3.5 h-3.5 text-[#FF5722] ${obteniendoGps ? 'animate-spin' : ''}`} />
-                    <span>{obteniendoGps ? 'Ubicando...' : 'Ir a mi ubicación'}</span>
-                  </button>
-
-                  {/* Tarjeta flotante del distribuidor seleccionado (estilo H&M popup en el mapa) */}
-                  {distribuidoraSeleccionada && (
-                    <div className="hidden sm:flex items-start gap-3 absolute top-3 left-3 z-[450] w-[320px] max-w-[calc(100%-24px)] bg-white rounded-xl border border-slate-200/90 shadow-xl p-3">
-                      <div className="w-14 h-14 rounded-lg bg-slate-50 border border-slate-200 shrink-0 flex items-center justify-center p-1">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/products/balon-10kg-premium.png"
-                          alt={distribuidoraSeleccionada.nombreComercial}
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <h6 className="font-extrabold text-[#000365] text-xs line-clamp-1">
-                            {distribuidoraSeleccionada.nombreComercial}
-                          </h6>
-                          {typeof distribuidoraSeleccionada.distanciaKm === 'number' && (
-                            <span className="text-[10.5px] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                              {distribuidoraSeleccionada.distanciaKm.toFixed(1)} km
+                return (
+                  <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in duration-150">
+                    <div className="grid grid-cols-1 lg:grid-cols-[296px_1fr] items-stretch">
+                      {/* COLUMNA IZQUIERDA: Filtros + Tarjetas compactas */}
+                      <div className="flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-[#F4F7FB] lg:h-[620px] p-2.5 gap-2">
+                        {/* Tarjeta de filtros compacta */}
+                        <div className="bg-white rounded-xl border border-slate-200/90 p-2.5 shadow-2xs space-y-2 shrink-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                              Buscador
                             </span>
-                          )}
-                        </div>
-                        <p className="text-[10.5px] text-slate-500 line-clamp-1">
-                          {distribuidoraSeleccionada.direccionFiscal}
-                        </p>
-                        <div className="flex items-center gap-1.5 pt-1">
+                            <span className="inline-flex items-center rounded-full bg-slate-50 border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                              {tiendasFiltradas.length}{' '}
+                              {tiendasFiltradas.length === 1 ? 'tienda' : 'tiendas'}
+                            </span>
+                          </div>
+
+                          {/* Input buscar tienda o dirección */}
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (busquedaTiendaLista.trim()) {
+                                setDireccionExacta(busquedaTiendaLista.trim());
+                                handleBuscarDireccion(e);
+                                setUbicacionConfirmada(true);
+                              }
+                            }}
+                            className="relative"
+                          >
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={busquedaTiendaLista}
+                              onChange={(e) => setBusquedaTiendaLista(e.target.value)}
+                              placeholder="Buscar tienda o dirección..."
+                              className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-primary text-[11px] font-medium text-[#0B304D] placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#14A3A8]/15 transition"
+                            />
+                          </form>
+
+                          {/* 2 selectores: Departamento y Distrito */}
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <select
+                              value={deptoSeleccionado}
+                              onChange={(e) => {
+                                distritoGpsRef.current = null;
+                                seleccionManualEmpresaRef.current = false;
+                                setDeptoSeleccionado(e.target.value);
+                              }}
+                              aria-label="Departamento"
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 cursor-pointer truncate"
+                            >
+                              {departamentos.map((dep) => (
+                                <option key={dep} value={dep}>
+                                  {dep}
+                                </option>
+                              ))}
+                            </select>
+
+                            <select
+                              value={distritoSeleccionado}
+                              onChange={(e) => {
+                                distritoGpsRef.current = null;
+                                seleccionManualEmpresaRef.current = false;
+                                setDistritoSeleccionado(e.target.value);
+                                setUbicacionConfirmada(true);
+                              }}
+                              aria-label="Distrito"
+                              disabled={distritos.length === 0}
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-slate-100 cursor-pointer truncate"
+                            >
+                              {distritos.map((dist) => (
+                                <option key={dist} value={dist}>
+                                  {dist}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* Botón Restablecer filtros */}
                           <button
                             type="button"
                             onClick={() => {
-                              setVistaPrincipal('catalogo');
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              setBusquedaTiendaLista('');
+                              setDireccionExacta('');
+                              distritoGpsRef.current = null;
+                              seleccionManualEmpresaRef.current = false;
+                              setDeptoSeleccionado('LIMA');
+                              setProvinciaSeleccionada('LIMA');
+                              setDistritoSeleccionado('LOS OLIVOS');
+                              setMostrarPopupMapa(true);
                             }}
-                            className="h-7 px-2.5 rounded-full bg-[#FF5722] hover:bg-[#E64A19] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            className="w-full h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B304D] text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer"
                           >
-                            <Store className="w-3 h-3" />
-                            <span>Ver tienda</span>
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Restablecer filtros</span>
                           </button>
-                          <a
-                            href={`https://www.google.com/maps/dir/?api=1&destination=${distribuidoraSeleccionada.latitud},${distribuidoraSeleccionada.longitud}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="h-7 px-2.5 rounded-full bg-white hover:bg-slate-100 text-[#000365] border border-slate-300 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
-                          >
-                            <Navigation className="w-3 h-3" />
-                            <span>Cómo llegar</span>
-                          </a>
+                        </div>
+
+                        {/* Aviso compacto si el más cercano supera 10 km */}
+                        {sinCoberturaCercana && (
+                          <div className="px-2.5 py-1.5 rounded-lg bg-primary/10 border border-primary/30 flex items-center gap-1.5 text-[10.5px] font-medium text-[#0B304D] shrink-0">
+                            <Info className="w-3 h-3 text-primary shrink-0" />
+                            <span className="leading-tight">
+                              Mostrando las más cercanas a tu zona.
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Lista vertical de tarjetas compactas */}
+                        <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
+                          {tiendasFiltradas.length === 0 ? (
+                            <div className="bg-white rounded-xl border border-slate-200 p-4 text-center space-y-1.5">
+                              <Store className="w-5 h-5 text-slate-300 mx-auto" />
+                              <p className="text-[11.5px] font-bold text-[#000365]">
+                                Sin resultados
+                              </p>
+                              <p className="text-[10.5px] text-slate-500">
+                                Prueba otro término o restablece filtros.
+                              </p>
+                            </div>
+                          ) : (
+                            tiendasFiltradas.map((dist) => {
+                              const esSeleccionado =
+                                dist.publicId === distribuidoraSeleccionada?.publicId;
+                              const enRadio =
+                                typeof dist.distanciaKm !== 'number' || dist.distanciaKm <= 15;
+                              const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${dist.latitud},${dist.longitud}`;
+
+                              return (
+                                <div
+                                  key={dist.publicId}
+                                  onClick={() => {
+                                    seleccionManualEmpresaRef.current = true;
+                                    setDistribuidoraSeleccionada(dist);
+                                    guardarEmpresaSeleccionada(dist);
+                                    setMostrarPopupMapa(true);
+                                  }}
+                                  className={`p-2.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                                    esSeleccionado
+                                      ? 'bg-primary/8 border-primary/75 ring-1 ring-primary/20 shadow-xs'
+                                      : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs'
+                                  }`}
+                                >
+                                  {/* Nombre + distancia */}
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h5 className="font-bold text-[#0B304D] text-[12.5px] leading-tight line-clamp-1">
+                                      {dist.nombreComercial}
+                                    </h5>
+                                    {typeof dist.distanciaKm === 'number' && (
+                                      <span className="text-[10.5px] font-semibold text-slate-500 whitespace-nowrap shrink-0">
+                                        {dist.distanciaKm.toFixed(1)} km
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Dirección */}
+                                  <div className="flex items-start gap-1.5 text-[10.5px] text-slate-600 leading-tight">
+                                    <MapPin className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
+                                    <span className="line-clamp-1">{dist.direccionFiscal}</span>
+                                  </div>
+
+                                  {/* Pill estado + teléfono en 1 fila */}
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${
+                                        enRadio
+                                          ? 'bg-primary/10 text-primary'
+                                          : 'bg-slate-100 text-slate-600'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                          enRadio ? 'bg-primary' : 'bg-slate-400'
+                                        }`}
+                                      />
+                                      {enRadio
+                                        ? `${dist.tiempoMin}-${dist.tiempoMax} min`
+                                        : `Extendida`}
+                                    </span>
+
+                                    <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-500 truncate">
+                                      <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                                      <span className="truncate">
+                                        {dist.telefono || 'En línea'}
+                                      </span>
+                                    </span>
+                                  </div>
+
+                                  {/* Botones de acción compactos */}
+                                  <div className="flex items-center gap-1.5 pt-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        seleccionManualEmpresaRef.current = true;
+                                        setDistribuidoraSeleccionada(dist);
+                                        guardarEmpresaSeleccionada(dist);
+                                        setVistaPrincipal('catalogo');
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                      }}
+                                      className={`h-7 px-2.5 rounded-lg text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                                        esSeleccionado
+                                          ? 'bg-primary hover:opacity-90 text-primary-foreground shadow-2xs'
+                                          : 'bg-slate-50 hover:bg-primary text-[#0B304D] hover:text-primary-foreground border border-slate-200 hover:border-primary'
+                                      }`}
+                                    >
+                                      <Store className="w-3 h-3" />
+                                      <span>Ver tienda</span>
+                                    </button>
+
+                                    <a
+                                      href={gmapsUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      title="Cómo llegar en Google Maps"
+                                      className="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B304D] border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap"
+                                    >
+                                      <Navigation className="w-2.5 h-2.5" />
+                                      <span>Ruta</span>
+                                    </a>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
                         </div>
                       </div>
+
+                      {/* COLUMNA DERECHA: Mapa tono plomo claro con popup cerrable */}
+                      <div className="relative w-full h-[460px] lg:h-[620px] bg-slate-100">
+                        <MapaCoberturaDistribuidores
+                          latCliente={latitud}
+                          lngCliente={longitud}
+                          direccionCliente={
+                            direccionExacta
+                              ? `${direccionExacta} (${distritoSeleccionado}, ${provinciaSeleccionada})`
+                              : `Distrito de ${distritoSeleccionado}, ${provinciaSeleccionada}`
+                          }
+                          distribuidoras={tiendasFiltradas as any}
+                          distribuidoraSeleccionadaId={distribuidoraSeleccionada?.publicId}
+                          onSeleccionarDistribuidora={(dist) => {
+                            seleccionManualEmpresaRef.current = true;
+                            setDistribuidoraSeleccionada(dist);
+                            guardarEmpresaSeleccionada(dist);
+                            setMostrarPopupMapa(true);
+                          }}
+                          permitirMoverCliente={true}
+                          onCambiarUbicacionCliente={handleCambiarUbicacionMapa}
+                          estiloMapa="plomo"
+                        />
+
+                        {/* Aviso flotante cuando el usuario mueve la casa de ubicación */}
+                        {ubicacionPendienteGuardar && (
+                          <div
+                            role="status"
+                            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[460] w-[420px] max-w-[calc(100%-32px)] bg-white rounded-xl border border-primary/40 shadow-xl px-3 py-2.5 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                          >
+                            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/30 text-primary flex items-center justify-center shrink-0">
+                              <MapPin className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[11px] font-bold text-[#0B304D] leading-tight">
+                                Ubicación movida · actualiza tu dirección
+                              </p>
+                              <p className="text-[10.5px] text-slate-500 truncate">
+                                {actualizandoDireccionPin
+                                  ? 'Detectando nueva dirección...'
+                                  : direccionExacta || `${distritoSeleccionado}, ${provinciaSeleccionada}`}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={actualizandoDireccionPin}
+                              onClick={() => {
+                                registrarUbicacionGuardada();
+                                setUbicacionConfirmada(true);
+                                setUbicacionPendienteGuardar(false);
+                                setDireccionGuardadaAviso(true);
+                                setTimeout(() => setDireccionGuardadaAviso(false), 2800);
+                              }}
+                              className="h-7 px-2.5 rounded-lg bg-primary hover:opacity-90 disabled:opacity-60 text-primary-foreground text-[10.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUbicacionPendienteGuardar(false)}
+                              aria-label="Descartar aviso"
+                              className="w-6 h-6 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        {!ubicacionPendienteGuardar && direccionGuardadaAviso && (
+                          <div
+                            role="status"
+                            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[460] bg-emerald-600 text-white rounded-full shadow-lg px-3.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Dirección actualizada y guardada</span>
+                          </div>
+                        )}
+
+                        {/* Botón flotante minimalista "Ir a mi ubicación" */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleUsarGps();
+                            setUbicacionConfirmada(true);
+                          }}
+                          disabled={obteniendoGps}
+                          title="Ir a mi ubicación actual"
+                          className="absolute bottom-4 left-4 z-[450] h-9 px-3 rounded-lg bg-white hover:bg-slate-50 text-[#0B304D] border border-slate-200 shadow-sm text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                        >
+                          <Navigation
+                            className={`w-3.5 h-3.5 text-primary ${
+                              obteniendoGps ? 'animate-spin' : ''
+                            }`}
+                          />
+                          <span>{obteniendoGps ? 'Ubicando...' : 'Mi ubicación'}</span>
+                        </button>
+
+                        {/* Popup flotante compacto con botón cerrar (×) */}
+                        {mostrarPopupMapa && distribuidoraSeleccionada && (
+                          <div className="absolute top-2.5 left-14 z-[450] w-[244px] max-w-[calc(100%-68px)] bg-white rounded-xl border border-slate-200 shadow-lg p-2.5 space-y-1.5 animate-in fade-in zoom-in-95 duration-150">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <h6 className="font-bold text-[#0B304D] text-[12px] leading-tight line-clamp-1">
+                                {distribuidoraSeleccionada.nombreComercial}
+                              </h6>
+                              <button
+                                type="button"
+                                onClick={() => setMostrarPopupMapa(false)}
+                                aria-label="Cerrar detalle"
+                                className="w-5 h-5 -mt-0.5 -mr-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 text-[10.5px] text-slate-600 leading-tight">
+                              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span className="truncate">{distribuidoraSeleccionada.direccionFiscal}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+                              {(() => {
+                                const enRadioSel =
+                                  typeof distribuidoraSeleccionada.distanciaKm !== 'number' ||
+                                  distribuidoraSeleccionada.distanciaKm <= 15;
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold whitespace-nowrap ${
+                                      enRadioSel
+                                        ? 'bg-primary/10 text-primary'
+                                        : 'bg-slate-100 text-slate-600'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        enRadioSel ? 'bg-primary' : 'bg-slate-400'
+                                      }`}
+                                    />
+                                    {enRadioSel
+                                      ? `${distribuidoraSeleccionada.tiempoMin}-${distribuidoraSeleccionada.tiempoMax} min`
+                                      : `Extendida`}
+                                  </span>
+                                );
+                              })()}
+
+                              <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 truncate">
+                                <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                                <span className="truncate">
+                                  {distribuidoraSeleccionada.telefono || 'En línea'}
+                                </span>
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setVistaPrincipal('catalogo');
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="flex-1 h-7 px-2.5 rounded-lg bg-primary hover:opacity-90 text-primary-foreground text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition"
+                              >
+                                <Store className="w-3 h-3" />
+                                <span>Ver tienda</span>
+                              </button>
+                              <a
+                                href={`https://www.google.com/maps/dir/?api=1&destination=${distribuidoraSeleccionada.latitud},${distribuidoraSeleccionada.longitud}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="h-7 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#0B304D] border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition"
+                              >
+                                <Navigation className="w-2.5 h-2.5" />
+                                <span>Ruta</span>
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
-            </div>
+                  </div>
+                );
+              })()}
             </>
           )}
 

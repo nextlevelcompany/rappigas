@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { RegistroClienteForm } from "@/components/registro-cliente-form";
+import { MobileLoginUber } from "@/components/mobile-login-uber";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -17,7 +18,10 @@ import {
 export default function RegistroClientePage() {
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="min-h-svh lg:h-svh lg:overflow-hidden w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F8FAFC] dark:bg-neutral-950 font-sans">
+      {/* VISTA MÓVIL VERSION 2 (< lg) */}
+      <MobileLoginUber initialTab="registro" />
+
+      <div className="hidden lg:grid min-h-svh lg:h-svh lg:overflow-hidden w-full lg:grid-cols-12 bg-[#F8FAFC] dark:bg-neutral-950 font-sans">
         {/* ================================================================= */}
         {/* PANEL IZQUIERDO DE MARCA (SOLO DESKTOP >= lg)                     */}
         {/* ================================================================= */}

@@ -15,6 +15,7 @@ import { CartDropdown } from "@/components/CartDropdown"
 import { RoleSwitcher } from "@/components/layout/role-switcher"
 import { BottomNavCliente } from "@/components/layout/BottomNavCliente"
 import { useAuthStore } from "@/store/auth-store"
+import { useUIThemeStore } from "@/store/ui-theme.store"
 
 import Footer from "@/components/layout/Footer"
 
@@ -29,6 +30,15 @@ import { Truck, Navigation, ShoppingBag } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+function esColorOscuro(hexColor: string): boolean {
+  const hex = hexColor.replace("#", "")
+  if (hex.length !== 6) return false
+  const r = parseInt(hex.substring(0, 2), 16)
+  const g = parseInt(hex.substring(2, 4), 16)
+  const b = parseInt(hex.substring(4, 6), 16)
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 <= 0.62
+}
+
 function LayoutContent({
   children,
   scrolled,
@@ -39,6 +49,26 @@ function LayoutContent({
   const pathname = usePathname()
   const { toggleSidebar } = useSidebar()
   const { usuario } = useAuthStore()
+  const { headerStyle, primaryColor } = useUIThemeStore()
+
+  const headerEsPersonalizado = headerStyle?.startsWith("#")
+  const headerEsOscuro =
+    headerStyle === "dark" ||
+    (headerStyle === "primary" && esColorOscuro(primaryColor || "#14a3a8")) ||
+    (headerEsPersonalizado && esColorOscuro(headerStyle))
+
+  const headerInlineStyle: React.CSSProperties | undefined =
+    headerStyle === "primary"
+      ? { backgroundColor: primaryColor || "#14a3a8" }
+      : headerStyle === "tinted"
+      ? {
+          backgroundColor: `color-mix(in srgb, ${primaryColor || "#14a3a8"} 14%, var(--background))`,
+        }
+      : headerStyle === "dark"
+      ? { backgroundColor: "#0f172a" }
+      : headerEsPersonalizado
+      ? { backgroundColor: headerStyle }
+      : undefined
 
   const rolDetectado = pathname?.startsWith("/admin")
     ? "ADMIN"
@@ -53,11 +83,18 @@ function LayoutContent({
   return (
     <SidebarInset>
       <header
+        style={headerInlineStyle}
         className={cn(
           "sticky top-0 z-40 flex h-16 w-full max-w-full min-w-0 shrink-0 items-center gap-2 border-b px-3 sm:px-6 shadow-sm transition-all duration-200 overflow-x-hidden",
-          scrolled
-            ? "bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-md"
-            : "bg-background"
+          headerStyle === "default"
+            ? scrolled
+              ? "bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-md"
+              : "bg-background"
+            : scrolled
+            ? "shadow-md border-transparent"
+            : "border-black/10",
+          headerEsOscuro &&
+            "text-white border-white/15 [&>div>button]:text-white [&>div>button:hover]:bg-white/15 [&_.lucide]:text-white"
         )}
       >
         {/* Left */}
@@ -75,27 +112,24 @@ function LayoutContent({
           <GlobalSearch />
         </div>
 
-        {/* Center: Contextual Role Badge or Admin Role Switcher */}
-        <div className="mx-auto hidden md:block shrink-0">
-          {rol === "ADMIN" ? (
-            <RoleSwitcher />
-          ) : rol === "EMPRESA" ? (
-            <div className="flex items-center gap-2 text-xs font-semibold text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-400 px-3 py-1 rounded-full border border-orange-200 dark:border-orange-800">
-              <Truck className="w-3.5 h-3.5" />
-              <span>Panel de Distribuidora</span>
-            </div>
-          ) : rol === "REPARTIDOR" ? (
-            <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800">
-              <Navigation className="w-3.5 h-3.5" />
-              <span>Ruta de Reparto</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Área de Clientes • RappiGas</span>
-            </div>
-          )}
-        </div>
+        {/* Center: Contextual Role Badge or Admin Role Switcher (oculto para CLIENTE para mantener el header limpio) */}
+        {(rol === "ADMIN" || rol === "EMPRESA" || rol === "REPARTIDOR") && (
+          <div className="mx-auto hidden md:block shrink-0">
+            {rol === "ADMIN" ? (
+              <RoleSwitcher />
+            ) : rol === "EMPRESA" ? (
+              <div className="flex items-center gap-2 text-xs font-semibold text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-400 px-3 py-1 rounded-full border border-orange-200 dark:border-orange-800">
+                <Truck className="w-3.5 h-3.5" />
+                <span>Panel de Distribuidora</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800">
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Ruta de Reparto</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Right */}
         <div className="ml-auto flex items-center gap-1 shrink-0">

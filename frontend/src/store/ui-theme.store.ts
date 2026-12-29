@@ -2,6 +2,49 @@
 import React from "react"
 import { create } from "zustand"
 import { cn } from "@/lib/utils"
+import { configuracionVisualApi } from "@/librerias/api/configuracion-visual.api"
+
+const DEFAULT_PRIMARY_COLOR = "#14A3A8"
+let hayCambiosSinGuardar = false
+
+function getContrastHex(hexColor: string): string {
+  const hex = hexColor.replace("#", "")
+  if (hex.length === 6) {
+    const r = parseInt(hex.substring(0, 2), 16)
+    const g = parseInt(hex.substring(2, 4), 16)
+    const b = parseInt(hex.substring(4, 6), 16)
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+    return luminance > 0.6 ? "#09090b" : "#ffffff"
+  }
+  return "#ffffff"
+}
+
+function applyPrimaryCssVars(hexColor: string) {
+  if (typeof document === "undefined") return
+  const root = document.documentElement
+  if (hexColor) {
+    const fg = getContrastHex(hexColor)
+    root.style.setProperty("--primary", hexColor)
+    root.style.setProperty("--primary-foreground", fg)
+    root.style.setProperty("--ring", hexColor)
+    root.style.setProperty("--sidebar-primary", hexColor)
+    root.style.setProperty("--sidebar-primary-foreground", fg)
+    root.style.setProperty("--sidebar-ring", hexColor)
+  } else {
+    root.style.removeProperty("--primary")
+    root.style.removeProperty("--primary-foreground")
+    root.style.removeProperty("--ring")
+    root.style.removeProperty("--sidebar-primary")
+    root.style.removeProperty("--sidebar-primary-foreground")
+    root.style.removeProperty("--sidebar-ring")
+  }
+}
+
+function sincronizarConServidor(_getState: () => UIThemeState) {
+  if (typeof window === "undefined") return
+  // Modo borrador: no envía PUT automático; se guarda explícitamente con "Guardar cambios"
+  hayCambiosSinGuardar = true
+}
 
 export interface UIThemeState {
   theme: string
@@ -31,6 +74,9 @@ export interface UIThemeState {
   // Sidebar Icon Color Configuration ('default' | 'black' | 'primary' | 'orange' | 'blue' | 'emerald' | 'violet' | 'amber' | 'red' | 'muted' | hex)
   sidebarIconColor: string
 
+  // Header Superior Style ('default' | 'primary' | 'dark' | 'tinted' | hex)
+  headerStyle: string
+
   setTheme: (theme: string) => void
   setPrimaryColor: (color: string) => void
   setRadius: (radius: string) => void
@@ -43,6 +89,8 @@ export interface UIThemeState {
   resetAllFontScales: () => void
   setSidebarIconColor: (color: string) => void
   resetSidebarIconColor: () => void
+  setHeaderStyle: (style: string) => void
+  resetHeaderStyle: () => void
   setSidebarStyle: (style: string) => void
   setCustomLogoUrl: (url: string) => void
   setCustomLogoHeight: (height: number) => void
@@ -58,17 +106,20 @@ export interface UIThemeState {
   resetWhatsapp: () => void
   resetLogo: () => void
   resetToDefaults: () => void
+  guardarEnServidor: () => Promise<void>
+  loadLocalTheme: () => void
   loadTheme: () => void
 }
 
-export const useUIThemeStore = create<UIThemeState>((set) => ({
+export const useUIThemeStore = create<UIThemeState>((set, get) => ({
   theme: "",
-  primaryColor: "#ea580c", // default RappiGas brand orange
+  primaryColor: DEFAULT_PRIMARY_COLOR, // default RappiGas brand teal
   radius: "0.625rem",
   fontScale: 100, // 100% default (Global)
   sidebarFontScale: 100, // 100% default (Sidebar Navigation)
   contentFontScale: 100, // 100% default (Internal Content)
   sidebarIconColor: "default", // 'default' | 'black' | 'primary' | 'orange' | 'blue' | 'emerald' | 'violet' | 'amber' | 'red' | 'muted' | hex
+  headerStyle: "default",
   sidebarStyle: "default",
   customLogoUrl: "",
   customLogoHeight: 44, // 44px default
@@ -86,13 +137,17 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-theme", theme)
     }
     set({ theme })
+    sincronizarConServidor(get)
   },
 
   setPrimaryColor: (primaryColor) => {
+    const normalized = primaryColor.trim()
     if (typeof window !== "undefined") {
-      localStorage.setItem("ui-primary-color", primaryColor)
+      localStorage.setItem("ui-primary-color", normalized)
     }
-    set({ primaryColor })
+    applyPrimaryCssVars(normalized)
+    hayCambiosSinGuardar = true
+    set({ primaryColor: normalized })
   },
 
   setRadius: (radius) => {
@@ -100,6 +155,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-radius", radius)
     }
     set({ radius })
+    sincronizarConServidor(get)
   },
 
   setFontScale: (fontScale) => {
@@ -107,6 +163,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-font-scale", fontScale.toString())
     }
     set({ fontScale })
+    sincronizarConServidor(get)
   },
 
   resetFontScale: () => {
@@ -114,6 +171,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-font-scale")
     }
     set({ fontScale: 100 })
+    sincronizarConServidor(get)
   },
 
   setSidebarFontScale: (sidebarFontScale) => {
@@ -121,6 +179,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-sidebar-font-scale", sidebarFontScale.toString())
     }
     set({ sidebarFontScale })
+    sincronizarConServidor(get)
   },
 
   resetSidebarFontScale: () => {
@@ -128,6 +187,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-sidebar-font-scale")
     }
     set({ sidebarFontScale: 100 })
+    sincronizarConServidor(get)
   },
 
   setContentFontScale: (contentFontScale) => {
@@ -135,6 +195,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-content-font-scale", contentFontScale.toString())
     }
     set({ contentFontScale })
+    sincronizarConServidor(get)
   },
 
   resetContentFontScale: () => {
@@ -142,6 +203,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-content-font-scale")
     }
     set({ contentFontScale: 100 })
+    sincronizarConServidor(get)
   },
 
   resetAllFontScales: () => {
@@ -151,6 +213,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-content-font-scale")
     }
     set({ fontScale: 100, sidebarFontScale: 100, contentFontScale: 100 })
+    sincronizarConServidor(get)
   },
 
   setSidebarIconColor: (sidebarIconColor) => {
@@ -158,6 +221,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-sidebar-icon-color", sidebarIconColor)
     }
     set({ sidebarIconColor })
+    sincronizarConServidor(get)
   },
 
   resetSidebarIconColor: () => {
@@ -165,6 +229,21 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-sidebar-icon-color")
     }
     set({ sidebarIconColor: "default" })
+    sincronizarConServidor(get)
+  },
+
+  setHeaderStyle: (headerStyle) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("ui-header-style", headerStyle)
+    }
+    set({ headerStyle })
+  },
+
+  resetHeaderStyle: () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("ui-header-style")
+    }
+    set({ headerStyle: "default" })
   },
 
   setSidebarStyle: (sidebarStyle) => {
@@ -263,6 +342,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-whatsapp-number", whatsappNumber)
     }
     set({ whatsappNumber })
+    sincronizarConServidor(get)
   },
 
   setWhatsappDefaultMessage: (whatsappDefaultMessage) => {
@@ -270,6 +350,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-whatsapp-message", whatsappDefaultMessage)
     }
     set({ whatsappDefaultMessage })
+    sincronizarConServidor(get)
   },
 
   setWhatsappEnabled: (whatsappEnabled) => {
@@ -277,6 +358,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.setItem("ui-whatsapp-enabled", String(whatsappEnabled))
     }
     set({ whatsappEnabled })
+    sincronizarConServidor(get)
   },
 
   resetWhatsapp: () => {
@@ -290,6 +372,7 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       whatsappDefaultMessage: "Hola RappiGas, deseo pedir un balón de gas",
       whatsappEnabled: true,
     })
+    sincronizarConServidor(get)
   },
 
   resetLogo: () => {
@@ -328,18 +411,21 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       localStorage.removeItem("ui-custom-logo-offset")
       localStorage.removeItem("ui-custom-favicon")
       localStorage.removeItem("ui-sidebar-icon-color")
+      localStorage.removeItem("ui-header-style")
       localStorage.removeItem("ui-whatsapp-number")
       localStorage.removeItem("ui-whatsapp-message")
       localStorage.removeItem("ui-whatsapp-enabled")
     }
+    applyPrimaryCssVars(DEFAULT_PRIMARY_COLOR)
     set({
       theme: "",
-      primaryColor: "#ea580c",
+      primaryColor: DEFAULT_PRIMARY_COLOR,
       radius: "0.625rem",
       fontScale: 100,
       sidebarFontScale: 100,
       contentFontScale: 100,
       sidebarIconColor: "default",
+      headerStyle: "default",
       sidebarStyle: "default",
       customLogoUrl: "",
       customLogoHeight: 44,
@@ -350,50 +436,128 @@ export const useUIThemeStore = create<UIThemeState>((set) => ({
       whatsappDefaultMessage: "Hola RappiGas, deseo pedir un balón de gas",
       whatsappEnabled: true,
     })
+    sincronizarConServidor(get)
+  },
+
+  guardarEnServidor: async () => {
+    const s = get()
+    await configuracionVisualApi.actualizarAdmin({
+      theme: s.theme,
+      primaryColor: s.primaryColor,
+      radius: s.radius,
+      fontScale: s.fontScale,
+      sidebarFontScale: s.sidebarFontScale,
+      contentFontScale: s.contentFontScale,
+      sidebarIconColor: s.sidebarIconColor,
+      whatsappNumber: s.whatsappNumber,
+      whatsappMessage: s.whatsappDefaultMessage,
+      whatsappEnabled: s.whatsappEnabled,
+    })
+    hayCambiosSinGuardar = false
+  },
+
+  loadLocalTheme: () => {
+    if (typeof window === "undefined") return
+    const savedTheme = localStorage.getItem("ui-theme") || ""
+    const savedPrimary = localStorage.getItem("ui-primary-color") || DEFAULT_PRIMARY_COLOR
+    const savedRadius = localStorage.getItem("ui-radius") || "0.625rem"
+    const savedFontScale = localStorage.getItem("ui-font-scale")
+    const savedSidebarFontScale = localStorage.getItem("ui-sidebar-font-scale")
+    const savedContentFontScale = localStorage.getItem("ui-content-font-scale")
+    const savedSidebarIconColor = localStorage.getItem("ui-sidebar-icon-color") || "default"
+    const savedHeaderStyle = localStorage.getItem("ui-header-style") || "default"
+    const savedSidebar = localStorage.getItem("ui-sidebar-style") || "default"
+    const savedLogo = localStorage.getItem("ui-custom-logo") || ""
+    const savedLogoHeight = localStorage.getItem("ui-custom-logo-height")
+    const savedWebLogo = localStorage.getItem("ui-custom-web-logo") || ""
+    const savedWebLogoHeight = localStorage.getItem("ui-custom-web-logo-height")
+    const savedLogoAlign = localStorage.getItem("ui-custom-logo-align") as "left" | "center" | "right" | null
+    const savedLogoOffset = localStorage.getItem("ui-custom-logo-offset")
+    const savedFavicon = localStorage.getItem("ui-custom-favicon") || ""
+    const savedWhatsappNumber = localStorage.getItem("ui-whatsapp-number") || "51999999999"
+    const savedWhatsappMsg = localStorage.getItem("ui-whatsapp-message") || "Hola RappiGas, deseo pedir un balón de gas"
+    const savedWhatsappEnabled = localStorage.getItem("ui-whatsapp-enabled") !== "false"
+
+    applyPrimaryCssVars(savedPrimary)
+
+    set({
+      theme: savedTheme,
+      primaryColor: savedPrimary,
+      radius: savedRadius,
+      fontScale: savedFontScale ? parseInt(savedFontScale, 10) : 100,
+      sidebarFontScale: savedSidebarFontScale ? parseInt(savedSidebarFontScale, 10) : 100,
+      contentFontScale: savedContentFontScale ? parseInt(savedContentFontScale, 10) : 100,
+      sidebarIconColor: savedSidebarIconColor,
+      headerStyle: savedHeaderStyle,
+      sidebarStyle: savedSidebar,
+      customLogoUrl: savedLogo,
+      customLogoHeight: savedLogoHeight ? parseInt(savedLogoHeight, 10) : 44,
+      customWebLogoUrl: savedWebLogo,
+      customWebLogoHeight: savedWebLogoHeight ? parseInt(savedWebLogoHeight, 10) : 52,
+      customLogoSidebarAlign: savedLogoAlign || "left",
+      customLogoSidebarOffset: savedLogoOffset ? parseInt(savedLogoOffset, 10) : 8,
+      customFaviconUrl: savedFavicon,
+      whatsappNumber: savedWhatsappNumber,
+      whatsappDefaultMessage: savedWhatsappMsg,
+      whatsappEnabled: savedWhatsappEnabled,
+    })
   },
 
   loadTheme: () => {
-    if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("ui-theme") || ""
-      const savedPrimary = localStorage.getItem("ui-primary-color") || "#ea580c"
-      const savedRadius = localStorage.getItem("ui-radius") || "0.625rem"
-      const savedFontScale = localStorage.getItem("ui-font-scale")
-      const savedSidebarFontScale = localStorage.getItem("ui-sidebar-font-scale")
-      const savedContentFontScale = localStorage.getItem("ui-content-font-scale")
-      const savedSidebarIconColor = localStorage.getItem("ui-sidebar-icon-color") || "default"
-      const savedSidebar = localStorage.getItem("ui-sidebar-style") || "default"
-      const savedLogo = localStorage.getItem("ui-custom-logo") || ""
-      const savedLogoHeight = localStorage.getItem("ui-custom-logo-height")
-      const savedWebLogo = localStorage.getItem("ui-custom-web-logo") || ""
-      const savedWebLogoHeight = localStorage.getItem("ui-custom-web-logo-height")
-      const savedLogoAlign = localStorage.getItem("ui-custom-logo-align") as "left" | "center" | "right" | null
-      const savedLogoOffset = localStorage.getItem("ui-custom-logo-offset")
-      const savedFavicon = localStorage.getItem("ui-custom-favicon") || ""
-      const savedWhatsappNumber = localStorage.getItem("ui-whatsapp-number") || "51999999999"
-      const savedWhatsappMsg = localStorage.getItem("ui-whatsapp-message") || "Hola RappiGas, deseo pedir un balón de gas"
-      const savedWhatsappEnabled = localStorage.getItem("ui-whatsapp-enabled") !== "false"
+    if (typeof window === "undefined") return
+    get().loadLocalTheme()
 
-      set({
-        theme: savedTheme,
-        primaryColor: savedPrimary,
-        radius: savedRadius,
-        fontScale: savedFontScale ? parseInt(savedFontScale, 10) : 100,
-        sidebarFontScale: savedSidebarFontScale ? parseInt(savedSidebarFontScale, 10) : 100,
-        contentFontScale: savedContentFontScale ? parseInt(savedContentFontScale, 10) : 100,
-        sidebarIconColor: savedSidebarIconColor,
-        sidebarStyle: savedSidebar,
-        customLogoUrl: savedLogo,
-        customLogoHeight: savedLogoHeight ? parseInt(savedLogoHeight, 10) : 44,
-        customWebLogoUrl: savedWebLogo,
-        customWebLogoHeight: savedWebLogoHeight ? parseInt(savedWebLogoHeight, 10) : 52,
-        customLogoSidebarAlign: savedLogoAlign || "left",
-        customLogoSidebarOffset: savedLogoOffset ? parseInt(savedLogoOffset, 10) : 8,
-        customFaviconUrl: savedFavicon,
-        whatsappNumber: savedWhatsappNumber,
-        whatsappDefaultMessage: savedWhatsappMsg,
-        whatsappEnabled: savedWhatsappEnabled,
+    // Sincronizar desde PostgreSQL solo en carga inicial; nunca sobrescribir cambios locales sin guardar
+    configuracionVisualApi
+      .obtenerPublica()
+      .then((remota) => {
+        if (!remota || hayCambiosSinGuardar) return
+        const nextTheme = remota.theme ?? ""
+        const nextPrimary = remota.primaryColor || DEFAULT_PRIMARY_COLOR
+        const nextRadius = remota.radius || "0.625rem"
+        const nextFontScale = remota.fontScale ?? 100
+        const nextSidebarFontScale = remota.sidebarFontScale ?? 100
+        const nextContentFontScale = remota.contentFontScale ?? 100
+        const nextSidebarIconColor = remota.sidebarIconColor || "default"
+        const nextWhatsappNumber = remota.whatsappNumber || "51999999999"
+        const nextWhatsappMsg = remota.whatsappMessage || "Hola RappiGas, deseo pedir un balón de gas"
+        const nextWhatsappEnabled = remota.whatsappEnabled !== false
+
+        const setIfChanged = (key: string, value: string) => {
+          if (localStorage.getItem(key) !== value) {
+            localStorage.setItem(key, value)
+          }
+        }
+
+        setIfChanged("ui-theme", nextTheme)
+        setIfChanged("ui-primary-color", nextPrimary)
+        setIfChanged("ui-radius", nextRadius)
+        setIfChanged("ui-font-scale", String(nextFontScale))
+        setIfChanged("ui-sidebar-font-scale", String(nextSidebarFontScale))
+        setIfChanged("ui-content-font-scale", String(nextContentFontScale))
+        setIfChanged("ui-sidebar-icon-color", nextSidebarIconColor)
+        setIfChanged("ui-whatsapp-number", nextWhatsappNumber)
+        setIfChanged("ui-whatsapp-message", nextWhatsappMsg)
+        setIfChanged("ui-whatsapp-enabled", String(nextWhatsappEnabled))
+
+        applyPrimaryCssVars(nextPrimary)
+
+        set({
+          theme: nextTheme,
+          primaryColor: nextPrimary,
+          radius: nextRadius,
+          fontScale: nextFontScale,
+          sidebarFontScale: nextSidebarFontScale,
+          contentFontScale: nextContentFontScale,
+          sidebarIconColor: nextSidebarIconColor,
+          whatsappNumber: nextWhatsappNumber,
+          whatsappDefaultMessage: nextWhatsappMsg,
+          whatsappEnabled: nextWhatsappEnabled,
+        })
       })
-    }
+      .catch(() => {
+        // Mantener fallback localStorage si el backend no responde
+      })
   },
 }))
 

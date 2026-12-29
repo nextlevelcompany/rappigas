@@ -64,8 +64,8 @@ export function UserDropdown() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <div id="header-user-trigger" className="flex items-center gap-2 sm:gap-3 cursor-pointer px-2 sm:px-3 border-r border-l h-14 sm:h-16 ml-1 sm:ml-3 hover:bg-muted/50 transition shrink-0">
-          <Avatar className="h-9 w-9 bg-orange-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-            <AvatarFallback className="bg-orange-600 text-white">
+          <Avatar className="h-9 w-9 bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shrink-0">
+            <AvatarFallback className="bg-primary text-primary-foreground">
               {iniciales}
             </AvatarFallback>
           </Avatar>
@@ -83,8 +83,8 @@ export function UserDropdown() {
       <DropdownMenuContent align="end" className="w-60 p-3 rounded-xl shadow-xl">
         <DropdownMenuLabel className="border-border rounded-xl border mb-3 bg-muted/40 p-2.5">
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 bg-orange-600 text-white font-bold text-xs flex items-center justify-center">
-              <AvatarFallback className="bg-orange-600 text-white">
+            <Avatar className="h-10 w-10 bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center">
+              <AvatarFallback className="bg-primary text-primary-foreground">
                 {iniciales}
               </AvatarFallback>
             </Avatar>

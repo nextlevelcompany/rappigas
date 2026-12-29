@@ -6,11 +6,14 @@ import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronDown,
+  Loader2,
   MapPin,
   Navigation,
   Search,
   Store,
+  X,
 } from "lucide-react";
 
 const MapaCoberturaDistribuidores = dynamic(
@@ -49,6 +52,9 @@ interface MobileProductosMapaUberProps {
   direccionExacta: string;
   obteniendoGps: boolean;
   buscandoDireccion: boolean;
+  ubicacionPendienteGuardar?: boolean;
+  actualizandoDireccionPin?: boolean;
+  direccionGuardadaAviso?: boolean;
   distribuidorasMapa: DistribuidoraItem[];
   distribuidoraSeleccionada: DistribuidoraItem | null;
   onCambiarDireccionExacta: (val: string) => void;
@@ -56,6 +62,8 @@ interface MobileProductosMapaUberProps {
   onAbrirModalUbicacion: () => void;
   onUsarGps: () => void;
   onCambiarUbicacionMapa: (lat: number, lng: number) => void;
+  onGuardarUbicacion?: () => void;
+  onDescartarUbicacionPendiente?: () => void;
   onSeleccionarDistribuidora: (dist: DistribuidoraItem) => void;
   onVerTienda: (dist: DistribuidoraItem) => void;
 }
@@ -68,6 +76,9 @@ export function MobileProductosMapaUber({
   direccionExacta,
   obteniendoGps,
   buscandoDireccion,
+  ubicacionPendienteGuardar = false,
+  actualizandoDireccionPin = false,
+  direccionGuardadaAviso = false,
   distribuidorasMapa,
   distribuidoraSeleccionada,
   onCambiarDireccionExacta,
@@ -75,6 +86,8 @@ export function MobileProductosMapaUber({
   onAbrirModalUbicacion,
   onUsarGps,
   onCambiarUbicacionMapa,
+  onGuardarUbicacion,
+  onDescartarUbicacionPendiente,
   onSeleccionarDistribuidora,
   onVerTienda,
 }: MobileProductosMapaUberProps) {
@@ -104,6 +117,7 @@ export function MobileProductosMapaUber({
           }
           permitirMoverCliente={true}
           onCambiarUbicacionCliente={onCambiarUbicacionMapa}
+          desplazarControlesTop={true}
         />
 
         {/* Controles flotantes estilo Uber Eats sobre el mapa */}
@@ -141,6 +155,62 @@ export function MobileProductosMapaUber({
             />
           </button>
         </div>
+
+        {/* Aviso flotante cuando el usuario mueve la casita en el mapa móvil */}
+        {ubicacionPendienteGuardar && (
+          <div
+            role="status"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[505] w-[calc(100%-24px)] max-w-[390px] bg-white rounded-2xl border border-[#FF5722]/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] px-3 py-2.5 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-150"
+          >
+            <div className="size-8 rounded-xl bg-orange-50 border border-orange-200 text-[#FF5722] flex items-center justify-center shrink-0">
+              {actualizandoDireccionPin ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <MapPin className="size-4" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[11.5px] font-bold text-[#03246b] leading-tight">
+                Ubicación movida · actualiza tu dirección
+              </p>
+              <p className="text-[10.5px] text-neutral-500 truncate mt-0.5">
+                {actualizandoDireccionPin
+                  ? "Detectando nueva dirección..."
+                  : etiquetaUbicacion}
+              </p>
+            </div>
+            {onGuardarUbicacion && (
+              <button
+                type="button"
+                disabled={actualizandoDireccionPin}
+                onClick={onGuardarUbicacion}
+                className="h-8 px-3 rounded-lg bg-[#FF5722] hover:bg-[#e64a19] disabled:opacity-60 text-white text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+              >
+                Guardar
+              </button>
+            )}
+            {onDescartarUbicacionPendiente && (
+              <button
+                type="button"
+                onClick={onDescartarUbicacionPendiente}
+                aria-label="Descartar aviso"
+                className="size-7 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {!ubicacionPendienteGuardar && direccionGuardadaAviso && (
+          <div
+            role="status"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[505] bg-emerald-600 text-white rounded-full shadow-lg px-3.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap animate-in fade-in slide-in-from-bottom-2 duration-150"
+          >
+            <Check className="size-3.5" />
+            <span>Dirección actualizada y guardada</span>
+          </div>
+        )}
       </div>
 
       {/* ================================================================= */}

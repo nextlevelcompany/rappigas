@@ -76,14 +76,14 @@ const ESCALAS_FUENTE = [
 ];
 
 const PALETA_COLORES = [
-  { id: "orange", nombre: "Naranja RappiGas (Oficial)", hex: "#ea580c", desc: "Identidad energética y entrega rápida" },
-  { id: "blue", nombre: "Azul Corporativo", hex: "#2563eb", desc: "Confianza tecnológica y seriedad empresarial" },
-  { id: "emerald", nombre: "Verde Esmeralda", hex: "#059669", desc: "Sostenibilidad, pesaje justo y seguridad" },
+  { id: "teal-brand", nombre: "Turquesa RappiGas", hex: "#14a3a8", desc: "Identidad oficial del nuevo logo" },
+  { id: "petrol-brand", nombre: "Azul Petróleo", hex: "#0b304d", desc: "Tono ejecutivo y seguro del logo" },
+  { id: "orange", nombre: "Naranja Llama", hex: "#ea580c", desc: "Energía y entrega rápida" },
+  { id: "blue", nombre: "Azul Corporativo", hex: "#2563eb", desc: "Confianza tecnológica empresarial" },
+  { id: "emerald", nombre: "Verde Esmeralda", hex: "#059669", desc: "Pesaje justo y seguridad" },
   { id: "violet", nombre: "Violeta Real", hex: "#7c3aed", desc: "Modernidad digital y dinamismo" },
-  { id: "red", nombre: "Rojo Carmesí", hex: "#dc2626", desc: "Alta urgencia, calidez y potencia" },
-  { id: "amber", nombre: "Ámbar Cálido", hex: "#d97706", desc: "Llama dorada y atención comercial" },
-  { id: "cyan", nombre: "Turquesa Cyan", hex: "#0891b2", desc: "Frescura, eficiencia e innovación" },
-  { id: "pink", nombre: "Rosa Neón", hex: "#db2777", desc: "Estilo audaz y vibrante" },
+  { id: "red", nombre: "Rojo Carmesí", hex: "#dc2626", desc: "Alta urgencia y potencia" },
+  { id: "amber", nombre: "Ámbar Cálido", hex: "#d97706", desc: "Llama dorada comercial" },
   { id: "indigo", nombre: "Índigo Profundo", hex: "#4f46e5", desc: "Elegancia ejecutiva y calma" },
   { id: "zinc", nombre: "Grafito Neutro", hex: "#18181b", desc: "Minimalismo industrial moderno" },
 ];
@@ -144,6 +144,7 @@ export default function ConfiguracionTemasPage() {
     whatsappDefaultMessage,
     whatsappEnabled,
     sidebarIconColor,
+    headerStyle,
     setTheme,
     setPrimaryColor,
     setRadius,
@@ -156,6 +157,8 @@ export default function ConfiguracionTemasPage() {
     resetAllFontScales,
     setSidebarIconColor,
     resetSidebarIconColor,
+    setHeaderStyle,
+    resetHeaderStyle,
     setCustomLogoUrl,
     setCustomLogoHeight,
     setCustomWebLogoUrl,
@@ -170,12 +173,17 @@ export default function ConfiguracionTemasPage() {
     resetWhatsapp,
     resetLogo,
     resetToDefaults,
+    guardarEnServidor,
   } = useUIThemeStore();
 
+  const [tabActiva, setTabActiva] = useState<"colores" | "marca" | "tipografia" | "whatsapp">("colores");
+  const [guardandoGlobal, setGuardandoGlobal] = useState(false);
+  const [cambiosSinGuardar, setCambiosSinGuardar] = useState(false);
   const [areaEscalaActiva, setAreaEscalaActiva] = useState<"global" | "sidebar" | "content">("global");
 
-  const [customHex, setCustomHex] = useState(primaryColor || "#ea580c");
-  const [customIconHex, setCustomIconHex] = useState(sidebarIconColor?.startsWith("#") ? sidebarIconColor : "#ea580c");
+  const [customHex, setCustomHex] = useState(primaryColor || "#14a3a8");
+  const [customIconHex, setCustomIconHex] = useState(sidebarIconColor?.startsWith("#") ? sidebarIconColor : "#14a3a8");
+  const [customHeaderHex, setCustomHeaderHex] = useState(headerStyle?.startsWith("#") ? headerStyle : "#0f172a");
   const [urlLogoInput, setUrlLogoInput] = useState("");
   const [urlWebLogoInput, setUrlWebLogoInput] = useState("");
   const [urlFaviconInput, setUrlFaviconInput] = useState("");
@@ -206,7 +214,10 @@ export default function ConfiguracionTemasPage() {
     if (sidebarIconColor && sidebarIconColor.startsWith("#")) {
       setCustomIconHex(sidebarIconColor);
     }
-  }, [primaryColor, whatsappNumber, whatsappDefaultMessage, whatsappEnabled, sidebarIconColor]);
+    if (headerStyle && headerStyle.startsWith("#")) {
+      setCustomHeaderHex(headerStyle);
+    }
+  }, [primaryColor, whatsappNumber, whatsappDefaultMessage, whatsappEnabled, sidebarIconColor, headerStyle]);
 
   // Sincroniza el favicon con el endpoint /api/favicon, almacenamiento local y pestañas abiertas
   const syncFaviconServerAndLocal = async (faviconUrl: string) => {
@@ -321,23 +332,40 @@ export default function ConfiguracionTemasPage() {
     reader.readAsDataURL(file);
   };
 
+  const handleGuardarGlobal = async () => {
+    setGuardandoGlobal(true);
+    try {
+      await guardarEnServidor();
+      setCambiosSinGuardar(false);
+      toast.success("Configuración guardada", {
+        description: `Color ${primaryColor.toUpperCase()} y ajustes aplicados a todo el sistema.`,
+      });
+    } catch {
+      toast.error("No se pudo guardar en el servidor", {
+        description: "Verifica que hayas iniciado sesión como ADMIN y que el backend esté activo.",
+      });
+    } finally {
+      setGuardandoGlobal(false);
+    }
+  };
+
   const handleSelectColor = (hex: string) => {
-    setCustomHex(hex);
-    setPrimaryColor(hex);
-    toast.success("Color primario actualizado", {
-      description: `Se aplicó el color ${hex} a todos los componentes del sistema.`,
-    });
+    const normalizado = hex.trim().toLowerCase();
+    setCustomHex(normalizado.toUpperCase());
+    setPrimaryColor(normalizado);
+    setCambiosSinGuardar(true);
   };
 
   const handleCustomColorApply = () => {
-    if (/^#([0-9A-F]{3}){1,2}$/i.test(customHex)) {
-      setPrimaryColor(customHex);
-      toast.success("Color personalizado aplicado", {
-        description: `La paleta se configuró con el tono ${customHex}.`,
-      });
+    const val = customHex.trim().startsWith("#") ? customHex.trim() : `#${customHex.trim()}`;
+    if (/^#([0-9A-F]{3}){1,2}$/i.test(val)) {
+      setCustomHex(val.toUpperCase());
+      setPrimaryColor(val.toLowerCase());
+      setCambiosSinGuardar(true);
+      toast.success(`Color aplicado: ${val.toUpperCase()}`);
     } else {
-      toast.error("Código de color inválido", {
-        description: "Ingrese un formato hexadecimal válido (ej. #FF6600).",
+      toast.error("Código inválido", {
+        description: "Usa un formato hexadecimal válido (ej. #EA580C).",
       });
     }
   };
@@ -399,7 +427,7 @@ export default function ConfiguracionTemasPage() {
   }
 
   return (
-    <div className="w-full py-3 px-3 sm:px-6 space-y-3 text-xs">
+    <div className="w-full max-w-full overflow-x-hidden py-3 px-3 sm:px-6 space-y-3 text-xs">
       {/* ========================================================
           1. HEADER COMPACTO
          ======================================================== */}
@@ -424,21 +452,65 @@ export default function ConfiguracionTemasPage() {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
+          {cambiosSinGuardar && (
+            <span className="px-2 py-1 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
+              Sin guardar
+            </span>
+          )}
           <Button
             variant="outline"
             size="sm"
             onClick={handleReset}
-            className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition"
+            className="h-8 px-2.5 text-xs gap-1.5 cursor-pointer hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Restablecer</span>
           </Button>
+          <Button
+            size="sm"
+            disabled={guardandoGlobal}
+            onClick={handleGuardarGlobal}
+            className="h-8 px-3.5 text-xs font-bold gap-1.5 cursor-pointer shadow-xs"
+          >
+            <Check className="w-3.5 h-3.5" />
+            <span>{guardandoGlobal ? "Guardando..." : "Guardar cambios"}</span>
+          </Button>
         </div>
+      </div>
+
+      {/* Barra de pestañas limpia (evita una página eterna sobrecargada) */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-muted/60 border border-border w-fit">
+        {[
+          { id: "colores", label: "Colores y Estilo", icon: Palette },
+          { id: "marca", label: "Marca y Logos", icon: ImageIcon },
+          { id: "tipografia", label: "Tipografía", icon: Type },
+          { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+        ].map((t) => {
+          const Icon = t.icon;
+          const activa = tabActiva === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTabActiva(t.id as "colores" | "marca" | "tipografia" | "whatsapp")}
+              className={cn(
+                "h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap",
+                activa
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-background/70"
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ========================================================
           1. SECCIÓN: IDENTIDAD DE MARCA (Logotipo y Favicon)
          ======================================================== */}
+      {tabActiva === "marca" && (
       <div className="space-y-5">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
@@ -1157,10 +1229,12 @@ export default function ConfiguracionTemasPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================
           2. SECCIÓN: CANAL OFICIAL DE ATENCIÓN Y WHATSAPP
          ======================================================== */}
+      {tabActiva === "whatsapp" && (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -1331,110 +1405,379 @@ export default function ConfiguracionTemasPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================
-          3. SECCIÓN: MODO DEL SISTEMA (Light / Dark / Auto)
+          COLORES Y ESTILO — VISTA SIMPLIFICADA
          ======================================================== */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Sun className="w-4 h-4 text-primary" />
-              3. Modo de Pantalla (Luz / Oscuridad)
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Seleccione la iluminación base para el contraste de textos e interfaces
-            </p>
+      {tabActiva === "colores" && (
+        <div className="space-y-4">
+          {/* 1. Modo de pantalla */}
+          <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Sun className="w-4 h-4 text-primary" />
+                1. Modo de Pantalla
+              </h2>
+              <span className="text-[11px] text-muted-foreground">
+                Claro, oscuro o automático
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { id: "light", label: "Claro", icon: Sun },
+                { id: "dark", label: "Oscuro", icon: Moon },
+                { id: "system", label: "Sistema", icon: Laptop },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const activo = mode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setMode(opt.id);
+                      setCambiosSinGuardar(true);
+                    }}
+                    className={cn(
+                      "h-11 px-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-semibold transition cursor-pointer",
+                      activo
+                        ? "border-primary bg-primary/8 text-primary ring-1 ring-primary/30"
+                        : "border-border bg-background hover:bg-muted/50 text-foreground"
+                    )}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{opt.label}</span>
+                    {activo && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 2. Color principal */}
+          <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Brush className="w-4 h-4 text-primary" />
+                2. Color Principal
+              </h2>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-muted border border-border">
+                <span
+                  className="size-3 rounded-full border border-black/10"
+                  style={{ backgroundColor: primaryColor }}
+                />
+                {primaryColor.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {PALETA_COLORES.map((c) => {
+                const activo = primaryColor.trim().toLowerCase() === c.hex.trim().toLowerCase();
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={activo}
+                    onClick={() => handleSelectColor(c.hex)}
+                    className={cn(
+                      "p-2.5 rounded-xl border text-left transition flex items-center gap-2.5 cursor-pointer min-w-0",
+                      activo
+                        ? "border-primary bg-primary/6 ring-2 ring-primary/25 shadow-xs"
+                        : "border-border bg-background hover:border-muted-foreground/40"
+                    )}
+                  >
+                    <span
+                      className="size-7 rounded-lg flex items-center justify-center text-white shrink-0 shadow-xs"
+                      style={{ backgroundColor: c.hex }}
+                    >
+                      {activo && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-bold text-foreground truncate">
+                        {c.nombre}
+                      </div>
+                      <div className="text-[10px] font-mono text-muted-foreground uppercase">
+                        {c.hex}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selector libre compacto */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
+              <input
+                type="color"
+                aria-label="Selector de color libre"
+                value={/^#[0-9A-F]{6}$/i.test(customHex) ? customHex : "#14a3a8"}
+                onChange={(e) => handleSelectColor(e.target.value)}
+                className="w-9 h-9 rounded-lg cursor-pointer border border-border bg-transparent p-0.5 shrink-0"
+              />
+              <span className="text-[11px] font-medium text-muted-foreground mr-auto">
+                Color personalizado
+              </span>
+              <Input
+                type="text"
+                value={customHex}
+                onChange={(e) => setCustomHex(e.target.value)}
+                placeholder="#EA580C"
+                className="w-28 h-8 text-xs font-mono uppercase"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={handleCustomColorApply}
+                className="h-8 text-xs font-semibold cursor-pointer"
+              >
+                Aplicar
+              </Button>
+            </div>
+          </section>
+
+          {/* 3. Bordes y Color de Íconos (2 columnas compactas) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-primary" />
+                3. Bordes
+              </h2>
+              <div className="grid grid-cols-5 gap-1.5">
+                {RADIOS_BORDE.map((r) => {
+                  const activo = radius === r.valor;
+                  const etiqueta = r.label.split(" ")[1]?.replace(/[()]/g, "") || r.label;
+                  return (
+                    <button
+                      key={r.valor}
+                      type="button"
+                      onClick={() => {
+                        setRadius(r.valor);
+                        setCambiosSinGuardar(true);
+                      }}
+                      className={cn(
+                        "py-2 px-1 border text-[10.5px] font-semibold transition cursor-pointer text-center",
+                        activo
+                          ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30"
+                          : "border-border bg-background hover:bg-muted/50 text-foreground"
+                      )}
+                      style={{ borderRadius: r.valor }}
+                    >
+                      {etiqueta}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  4. Íconos del Menú
+                </h2>
+                {sidebarIconColor !== "default" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetSidebarIconColor();
+                      setCambiosSinGuardar(true);
+                    }}
+                    className="text-[10.5px] font-semibold text-muted-foreground hover:text-foreground underline cursor-pointer"
+                  >
+                    Original
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {SIDEBAR_ICON_COLORS.map((opt) => {
+                  const activo = sidebarIconColor === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      title={opt.nombre}
+                      aria-label={opt.nombre}
+                      onClick={() => {
+                        setSidebarIconColor(opt.id);
+                        setCambiosSinGuardar(true);
+                      }}
+                      className={cn(
+                        "size-8 rounded-lg flex items-center justify-center border transition cursor-pointer",
+                        opt.bgPreview,
+                        activo
+                          ? "ring-2 ring-primary ring-offset-2 border-primary"
+                          : "border-border/50 hover:scale-105"
+                      )}
+                      style={opt.id === "primary" ? { backgroundColor: primaryColor } : undefined}
+                    >
+                      {activo && (
+                        <Check className="w-3.5 h-3.5 stroke-[3] text-white mix-blend-difference" />
+                      )}
+                    </button>
+                  );
+                })}
+                <input
+                  type="color"
+                  title="Color personalizado para íconos"
+                  value={/^#[0-9A-F]{6}$/i.test(customIconHex) ? customIconHex : "#14a3a8"}
+                  onChange={(e) => {
+                    setCustomIconHex(e.target.value);
+                    setSidebarIconColor(e.target.value);
+                    setCambiosSinGuardar(true);
+                  }}
+                  className="size-8 rounded-lg cursor-pointer border border-border bg-transparent p-0.5 shrink-0"
+                />
+              </div>
+            </section>
           </div>
+
+          {/* 5. Header superior (campana, buscador y perfil) */}
+          <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Layout className="w-4 h-4 text-primary" />
+                5. Color del Header Superior
+              </h2>
+              {headerStyle !== "default" && (
+                <button
+                  type="button"
+                  onClick={() => resetHeaderStyle()}
+                  className="text-[10.5px] font-semibold text-muted-foreground hover:text-foreground underline cursor-pointer"
+                >
+                  Restaurar
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "default", label: "Estándar", preview: "bg-background" },
+                { id: "tinted", label: "Suave", preview: "" },
+                { id: "primary", label: "Color Principal", preview: "" },
+                { id: "dark", label: "Oscuro", preview: "bg-[#0f172a] text-white" },
+              ].map((h) => {
+                const activo = headerStyle === h.id;
+                const styleSwatch =
+                  h.id === "primary"
+                    ? { backgroundColor: primaryColor }
+                    : h.id === "tinted"
+                    ? {
+                        backgroundColor: `color-mix(in srgb, ${primaryColor} 18%, var(--background))`,
+                      }
+                    : undefined;
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => setHeaderStyle(h.id)}
+                    className={cn(
+                      "h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer",
+                      activo
+                        ? "border-primary bg-primary/8 text-primary ring-1 ring-primary/30"
+                        : "border-border bg-background hover:bg-muted/50 text-foreground"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "size-4 rounded-md border border-black/15 shrink-0",
+                        h.preview
+                      )}
+                      style={styleSwatch}
+                    />
+                    <span>{h.label}</span>
+                    {activo && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+              <div className="flex items-center gap-1.5 ml-auto">
+                <input
+                  type="color"
+                  title="Color libre para el header superior"
+                  value={/^#[0-9A-F]{6}$/i.test(customHeaderHex) ? customHeaderHex : "#0f172a"}
+                  onChange={(e) => {
+                    setCustomHeaderHex(e.target.value);
+                    setHeaderStyle(e.target.value);
+                  }}
+                  className="size-8 rounded-lg cursor-pointer border border-border bg-transparent p-0.5 shrink-0"
+                />
+                <span className="text-[10.5px] font-mono text-muted-foreground uppercase">
+                  {headerStyle.startsWith("#") ? headerStyle.toUpperCase() : "Libre"}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 6. Tema de fondo */}
+          <section className="p-4 rounded-2xl bg-card border border-border space-y-3">
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" />
+              6. Tema de Fondo
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {TEMAS_ESPECIALES.map((t) => {
+                const activo = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setTheme(t.id);
+                      setCambiosSinGuardar(true);
+                    }}
+                    className={cn(
+                      "h-16 px-3 rounded-xl border text-left transition flex items-center justify-between gap-2 cursor-pointer",
+                      t.bgClass,
+                      activo
+                        ? "ring-2 ring-primary border-primary shadow-sm"
+                        : "hover:opacity-95"
+                    )}
+                  >
+                    <span className="text-[11.5px] font-bold leading-tight">
+                      {t.titulo.split(" (")[0]}
+                    </span>
+                    {activo && (
+                      <span className="size-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 6. Vista previa compacta */}
+          <section className="p-4 rounded-2xl bg-muted/40 border border-border flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-[11px] font-bold text-muted-foreground mr-1 flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5" />
+                Vista previa:
+              </span>
+              <Button size="sm" className="h-8 text-xs font-bold gap-1.5">
+                <Flame className="w-3.5 h-3.5" />
+                Botón Primario
+              </Button>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                Etiqueta activa
+              </span>
+              <div className="flex items-center gap-1.5 pl-1">
+                {renderSidebarIcon(<LayoutDashboard className="w-4 h-4 text-sky-500" />, sidebarIconColor)}
+                {renderSidebarIcon(<Truck className="w-4 h-4 text-orange-500" />, sidebarIconColor)}
+                {renderSidebarIcon(<Boxes className="w-4 h-4 text-indigo-500" />, sidebarIconColor)}
+              </div>
+            </div>
+            <div className="w-32 h-2 rounded-full bg-muted overflow-hidden border border-border/50">
+              <div className="h-full bg-primary rounded-full" style={{ width: "78%" }} />
+            </div>
+          </section>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Opción Claro */}
-          <button
-            type="button"
-            onClick={() => {
-              setMode("light");
-              toast.success("Modo Claro activado");
-            }}
-            className={`p-4 rounded-2xl border text-left transition flex items-center gap-4 cursor-pointer ${
-              mode === "light"
-                ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
-                : "border-border bg-card hover:border-muted-foreground/30"
-            }`}
-          >
-            <div className={`p-3 rounded-xl shrink-0 ${mode === "light" ? "bg-amber-100 text-amber-600" : "bg-muted text-muted-foreground"}`}>
-              <Sun className="w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">Modo Claro</span>
-                {mode === "light" && <Check className="w-4 h-4 text-primary" />}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Fondo blanco luminoso para oficinas y luz diurna
-              </p>
-            </div>
-          </button>
-
-          {/* Opción Oscuro */}
-          <button
-            type="button"
-            onClick={() => {
-              setMode("dark");
-              toast.success("Modo Oscuro activado");
-            }}
-            className={`p-4 rounded-2xl border text-left transition flex items-center gap-4 cursor-pointer ${
-              mode === "dark"
-                ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
-                : "border-border bg-card hover:border-muted-foreground/30"
-            }`}
-          >
-            <div className={`p-3 rounded-xl shrink-0 ${mode === "dark" ? "bg-indigo-950 text-indigo-400" : "bg-muted text-muted-foreground"}`}>
-              <Moon className="w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">Modo Oscuro</span>
-                {mode === "dark" && <Check className="w-4 h-4 text-primary" />}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Reduce el cansancio visual en turnos nocturnos
-              </p>
-            </div>
-          </button>
-
-          {/* Opción Sistema */}
-          <button
-            type="button"
-            onClick={() => {
-              setMode("system");
-              toast.success("Modo Automático / Sistema activado");
-            }}
-            className={`p-4 rounded-2xl border text-left transition flex items-center gap-4 cursor-pointer ${
-              mode === "system"
-                ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm"
-                : "border-border bg-card hover:border-muted-foreground/30"
-            }`}
-          >
-            <div className={`p-3 rounded-xl shrink-0 ${mode === "system" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>
-              <Laptop className="w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">Sincronizar con Sistema</span>
-                {mode === "system" && <Check className="w-4 h-4 text-primary" />}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Sigue automáticamente las preferencias de tu PC o móvil
-              </p>
-            </div>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* ========================================================
           4. SECCIÓN: TAMAÑO DE LETRA Y ESCALA VISUAL (GLOBAL, SIDEBAR Y CONTENIDO)
          ======================================================== */}
+      {tabActiva === "tipografia" && (
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
@@ -1814,451 +2157,8 @@ export default function ConfiguracionTemasPage() {
           </div>
         </div>
       </div>
+      )}
 
-      {/* ========================================================
-          5. SECCIÓN: PALETA DE COLORES EN GENERAL (Color Primario)
-         ======================================================== */}
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Brush className="w-4 h-4 text-primary" />
-              5. Paleta de Colores en General (Color Primario del Sistema)
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Define el color principal de botones, acentos, íconos activos, gráficos y navegación
-            </p>
-          </div>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-muted border border-border">
-            Color Activo: <span style={{ color: primaryColor }}>{primaryColor}</span>
-          </span>
-        </div>
-
-        {/* Grilla de Colores Predeterminados */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {PALETA_COLORES.map((c) => {
-            const activo = primaryColor.toLowerCase() === c.hex.toLowerCase();
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => handleSelectColor(c.hex)}
-                className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer group ${
-                  activo
-                    ? "border-foreground/40 bg-card ring-2 shadow-md"
-                    : "border-border bg-card/60 hover:bg-card hover:border-muted-foreground/40"
-                }`}
-                style={{
-                  boxShadow: activo ? `0 4px 14px ${c.hex}33` : undefined,
-                }}
-              >
-                <div className="flex items-center justify-between w-full mb-3">
-                  <div
-                    className="w-7 h-7 rounded-xl flex items-center justify-center text-white shadow-xs group-hover:scale-110 transition shrink-0"
-                    style={{ backgroundColor: c.hex }}
-                  >
-                    {activo ? <Check className="w-4 h-4 stroke-[3]" /> : null}
-                  </div>
-                  <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                    {c.hex}
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-foreground truncate">
-                    {c.nombre}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">
-                    {c.desc}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selector de Color Personalizado Libre */}
-        <div className="p-4 rounded-2xl bg-card border border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <input
-              type="color"
-              value={customHex}
-              onChange={(e) => setCustomHex(e.target.value)}
-              className="w-12 h-12 rounded-xl cursor-pointer border border-border bg-transparent p-1 shrink-0"
-              title="Escoger color con selector"
-            />
-            <div>
-              <span className="text-xs font-bold text-foreground block">
-                Selector de Color Hexadecimal Libre
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                ¿Prefieres un color corporativo exacto de tu empresa? Escógelo aquí.
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative w-32">
-              <Input
-                type="text"
-                value={customHex}
-                onChange={(e) => setCustomHex(e.target.value)}
-                placeholder="#EA580C"
-                className="h-9 text-xs font-mono uppercase"
-              />
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleCustomColorApply}
-              className="h-9 text-xs font-bold cursor-pointer"
-            >
-              Aplicar Color
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================
-          6. SECCIÓN: TEMAS INMERSIVOS Y DECORATIVOS
-         ======================================================== */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
-            6. Variantes y Temas de Fondo Especiales
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Fondos temáticos diseñados para transformar la experiencia visual de dashboards y pantallas
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TEMAS_ESPECIALES.map((t) => {
-            const activo = theme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setTheme(t.id);
-                  toast.success(`Tema aplicado: ${t.titulo}`);
-                }}
-                className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer h-36 relative overflow-hidden ${
-                  t.bgClass
-                } ${
-                  activo
-                    ? "ring-2 ring-primary border-primary shadow-lg scale-[1.02]"
-                    : "hover:scale-[1.01]"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-xs font-black uppercase tracking-wider">
-                    {t.titulo}
-                  </span>
-                  {activo && (
-                    <span className="p-1 rounded-full bg-primary text-primary-foreground">
-                      <Check className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] opacity-80 leading-relaxed">
-                  {t.desc}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ========================================================
-          7. SECCIÓN: RADIO DE BORDES (Border Radius)
-         ======================================================== */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-primary" />
-            7. Estilo y Curvatura de Bordes (Border Radius)
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Ajusta la redondez de botones, tarjetas, cuadros de diálogo e inputs
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {RADIOS_BORDE.map((r) => {
-            const activo = radius === r.valor;
-            return (
-              <button
-                key={r.valor}
-                type="button"
-                onClick={() => {
-                  setRadius(r.valor);
-                  toast.success(`Radio de curvatura: ${r.label}`);
-                }}
-                className={`p-3.5 border text-center transition cursor-pointer ${
-                  activo
-                    ? "border-primary bg-primary/10 ring-2 ring-primary/20 text-primary font-bold"
-                    : "border-border bg-card hover:border-muted-foreground/30 text-foreground"
-                }`}
-                style={{ borderRadius: r.valor }}
-              >
-                <div className="text-xs font-bold">{r.label}</div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">{r.desc}</div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ========================================================
-          8. SECCIÓN: COLOR DE ÍCONOS DEL MENÚ LATERAL
-         ======================================================== */}
-      <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              8. Color de los Íconos del Menú Lateral
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Personaliza el estilo cromático de los íconos de la navegación lateral: original multicolor, negro monocromático o tonos de acento
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-muted border border-border">
-              Activo:{" "}
-              <span className="text-primary font-semibold">
-                {SIDEBAR_ICON_COLORS.find((c) => c.id === sidebarIconColor)?.nombre ||
-                  (sidebarIconColor?.startsWith("#") ? `Personalizado (${sidebarIconColor})` : sidebarIconColor)}
-              </span>
-            </span>
-            {sidebarIconColor !== "default" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  resetSidebarIconColor();
-                  toast.success("Íconos restaurados a su color original multicolor");
-                }}
-                className="h-7 text-xs px-2.5 gap-1.5"
-              >
-                <RotateCcw className="w-3 h-3" />
-                Original
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Grilla de Opciones Preestablecidas */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {SIDEBAR_ICON_COLORS.map((opt) => {
-            const activo = sidebarIconColor === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  setSidebarIconColor(opt.id);
-                  toast.success(`Color de íconos: ${opt.nombre}`);
-                }}
-                className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer group ${
-                  activo
-                    ? "border-primary bg-primary/5 ring-2 ring-primary/30 shadow-xs"
-                    : "border-border bg-card hover:bg-card hover:border-muted-foreground/40"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full mb-3">
-                  <div
-                    className={cn(
-                      "w-7 h-7 rounded-xl flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition shrink-0 border border-border/40",
-                      opt.bgPreview
-                    )}
-                    style={opt.id === "primary" ? { backgroundColor: primaryColor } : undefined}
-                  >
-                    {activo ? (
-                      <Check className="w-4 h-4 stroke-[3] text-white mix-blend-difference" />
-                    ) : null}
-                  </div>
-                  {opt.hex ? (
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                      {opt.hex}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-medium text-muted-foreground">
-                      {opt.id === "default" ? "Multi" : opt.id === "black" ? "Mono" : "Dinámico"}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-foreground truncate">
-                    {opt.nombre}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">
-                    {opt.desc}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selector de Color Hexadecimal Libre para Íconos */}
-        <div className="p-4 rounded-2xl bg-card border border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <input
-              type="color"
-              value={customIconHex}
-              onChange={(e) => setCustomIconHex(e.target.value)}
-              className="w-11 h-11 rounded-xl cursor-pointer border border-border bg-transparent p-1 shrink-0"
-              title="Escoger color libre para los íconos"
-            />
-            <div>
-              <span className="text-xs font-bold text-foreground block">
-                Color Hexadecimal Personalizado para Íconos
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                ¿Buscas un color específico para los íconos del menú lateral? Ingrésalo o selecciónalo aquí.
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative w-32">
-              <Input
-                type="text"
-                value={customIconHex}
-                onChange={(e) => setCustomIconHex(e.target.value)}
-                placeholder="#EA580C"
-                className="h-9 text-xs font-mono uppercase"
-              />
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                if (!/^#([0-9A-F]{3}){1,2}$/i.test(customIconHex)) {
-                  toast.error("Ingresa un código hexadecimal válido (ej: #EA580C o #000000)");
-                  return;
-                }
-                setSidebarIconColor(customIconHex);
-                toast.success(`Color personalizado de íconos aplicado: ${customIconHex.toUpperCase()}`);
-              }}
-              className="h-9 text-xs font-bold cursor-pointer"
-            >
-              Aplicar a Íconos
-            </Button>
-          </div>
-        </div>
-
-        {/* Previsualización en Vivo de Barra Lateral */}
-        <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground flex items-center gap-2">
-              <PanelLeft className="w-3.5 h-3.5 text-primary" />
-              Muestra en Vivo de Navegación Lateral
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              Efecto en tiempo real sobre los íconos
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
-              {renderSidebarIcon(<LayoutDashboard className="w-5 h-5 text-sky-500" />, sidebarIconColor)}
-              <span className="text-xs font-medium text-foreground">Dashboard</span>
-            </div>
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
-              {renderSidebarIcon(<Truck className="w-5 h-5 text-orange-500" />, sidebarIconColor)}
-              <span className="text-xs font-medium text-foreground">Despacho</span>
-            </div>
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
-              {renderSidebarIcon(<Boxes className="w-5 h-5 text-indigo-500" />, sidebarIconColor)}
-              <span className="text-xs font-medium text-foreground">Inventario</span>
-            </div>
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-xs">
-              {renderSidebarIcon(<Flame className="w-5 h-5 text-amber-500" />, sidebarIconColor)}
-              <span className="text-xs font-medium text-foreground">Ventas</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================
-          9. SECCIÓN: PREVISUALIZACIÓN EN VIVO (Live Preview)
-         ======================================================== */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Eye className="w-4 h-4 text-primary" />
-            9. Previsualización en Vivo de Componentes
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Así es como lucirá tu selección de color y tema en los módulos de pedidos, despachos y administración:
-          </p>
-        </div>
-
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-6">
-          {/* Fila de Botones */}
-          <div className="space-y-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
-              Botones y Llamados a la Acción
-            </span>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button className="font-bold text-xs gap-2 shadow-md">
-                <Flame className="w-4 h-4" />
-                Botón Primario
-              </Button>
-              <Button variant="secondary" className="text-xs">
-                Botón Secundario
-              </Button>
-              <Button variant="outline" className="text-xs">
-                Botón Outline
-              </Button>
-              <Button variant="ghost" className="text-xs text-primary">
-                Botón Texto
-              </Button>
-            </div>
-          </div>
-
-          {/* Fila de Badges y Etiquetas */}
-          <div className="space-y-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
-              Etiquetas y Badges de Estado
-            </span>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-primary-foreground flex items-center gap-1.5 shadow-xs">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Pedido Confirmado
-              </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5" />
-                En Ruta de Reparto
-              </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-200 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Balanza Calibrada
-              </span>
-            </div>
-          </div>
-
-          {/* Tarjeta de Resumen con Barra de Progreso */}
-          <div className="p-4 rounded-2xl bg-muted/40 border border-border max-w-md space-y-3">
-            <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-foreground">Meta de Despachos del Día</span>
-              <span className="text-primary font-mono">82% Completado</span>
-            </div>
-            <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full transition-all duration-300"
-                style={{ width: "82%" }}
-              />
-            </div>
-            <div className="flex justify-between items-center text-[11px] text-muted-foreground">
-              <span>164 balones entregados</span>
-              <span>Objetivo: 200 balones</span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

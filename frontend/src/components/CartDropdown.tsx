@@ -187,14 +187,14 @@ export function CartDropdown() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-10 w-10 rounded-full flex items-center justify-center shrink-0 hover:bg-orange-50 hover:text-orange-600 transition"
+            className="relative h-10 w-10 rounded-full flex items-center justify-center shrink-0 hover:bg-primary/10 hover:text-primary transition"
             title="Carrito de Compras y Premios RappiGas"
           >
             <Cart className="size-5 block shrink-0" />
           </Button>
 
           {totalGlobalItems > 0 && (
-            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-orange-600 text-white text-[10px] font-black leading-none whitespace-nowrap shadow-md border-2 border-background animate-in zoom-in-50">
+            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-black leading-none whitespace-nowrap shadow-md border-2 border-background animate-in zoom-in-50">
               {totalGlobalItems > 99 ? "99+" : totalGlobalItems}
             </span>
           )}

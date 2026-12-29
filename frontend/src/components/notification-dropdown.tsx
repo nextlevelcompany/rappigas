@@ -101,7 +101,7 @@ export function NotificationDropdown() {
           </Button>
 
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none whitespace-nowrap shadow-sm border-2 border-background">
+            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold leading-none whitespace-nowrap shadow-sm border-2 border-background">
               {unreadCount}
             </span>
           )}

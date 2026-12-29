@@ -38,6 +38,7 @@ export default function UIThemeProvider({
     customLogoUrl,
     customFaviconUrl,
     loadTheme,
+    loadLocalTheme,
   } = useUIThemeStore()
 
   // Load theme on mount and listen to cross-tab storage changes
@@ -57,13 +58,15 @@ export default function UIThemeProvider({
         e.key === "ui-content-font-scale" ||
         e.key === "ui-sidebar-icon-color"
       ) {
-        loadTheme()
+        // Solo leer desde localStorage: nunca volver a consultar el backend en eventos entre pestañas
+        // para evitar que otra pestaña revierta el color mientras se edita en Configuración.
+        loadLocalTheme()
       }
     }
 
     window.addEventListener("storage", handleStorageChange)
     return () => window.removeEventListener("storage", handleStorageChange)
-  }, [loadTheme])
+  }, [loadTheme, loadLocalTheme])
 
   // Apply theme classes, dynamic CSS variables, font scale and favicon
   useEffect(() => {
