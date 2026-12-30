@@ -13,16 +13,13 @@ import {
   ShieldCheck,
   Scale,
   CreditCard,
-  Sparkles,
-  Filter,
   ArrowRight,
   Store,
   RefreshCw,
   Clock,
-  CheckCircle2,
   Building2,
-  ExternalLink,
-  Flame,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { empresasApi, EmpresaDetalle } from '@/librerias/api/empresas.api';
 import { guardarEmpresaSeleccionada } from '@/librerias/carrito-gas';
@@ -33,6 +30,8 @@ import {
 } from '@/librerias/geo-utils';
 import { ubigeoApi } from '@/librerias/api/ubigeo.api';
 import type { DistribuidorNacional } from '@/components/mapa/mapa-nacional-cobertura';
+import { MobileCoberturaMapaUber } from '@/components/cobertura/MobileCoberturaMapaUber';
+import '../productos/productos-store.css';
 
 // Carga dinámica de Leaflet con SSR desactivado
 const MapaNacionalCobertura = dynamic(
@@ -43,12 +42,12 @@ const MapaNacionalCobertura = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[480px] bg-slate-100 rounded-2xl flex flex-col items-center justify-center p-6 text-center animate-pulse border border-slate-200">
-        <RefreshCw className="w-8 h-8 text-orange-600 animate-spin mb-3" />
-        <span className="text-sm font-bold text-slate-800">
+      <div className="w-full h-full min-h-[420px] bg-slate-100 flex flex-col items-center justify-center p-6 text-center animate-pulse">
+        <RefreshCw className="w-6 h-6 text-primary animate-spin mb-2" />
+        <span className="text-xs font-bold text-[#0B304D]">
           Cargando mapa interactivo nacional de distribuidores...
         </span>
-        <span className="text-xs text-slate-500 mt-1">
+        <span className="text-[11px] text-slate-500 mt-1">
           Localizando plantas y distribuidoras autorizadas en todo el Perú
         </span>
       </div>
@@ -664,6 +663,7 @@ export default function CoberturaContent() {
 
   // Interacción mapa
   const [distribuidorActivo, setDistribuidorActivo] = useState<DistribuidorNacional | null>(null);
+  const [mostrarPopupMapa, setMostrarPopupMapa] = useState<boolean>(true);
   const [ubicacionBuscada, setUbicacionBuscada] = useState<{
     lat: number;
     lng: number;
@@ -955,6 +955,13 @@ export default function CoberturaContent() {
   // Manejo de Selección de Distribuidor
   const handleSeleccionarDistribuidor = (dist: DistribuidorNacional) => {
     setDistribuidorActivo(dist);
+    setMostrarPopupMapa(true);
+    setUbicacionBuscada({
+      lat: dist.latitud,
+      lng: dist.longitud,
+      etiqueta: dist.distrito,
+      zoom: 13,
+    });
   };
 
   // Pedir Gas con el Distribuidor Seleccionado
@@ -1076,499 +1083,528 @@ export default function CoberturaContent() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 pt-[85px] md:pt-[105px] pb-16 space-y-4 font-sans bg-slate-50 min-h-screen">
+    <div className="rg-store-page w-full">
       {/* --------------------------------------------------------------------- */}
-      {/* 1. RIBBON COMPACTO CORPORATIVO (ESTILO CATÁLOGO RAPPI GAS)           */}
+      {/* 1. BANNER CORPORATIVO OSCURO DESKTOP (IGUAL A /productos)             */}
       {/* --------------------------------------------------------------------- */}
-      <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white rounded-2xl p-3 sm:p-4 shadow-md flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20 shadow-inner">
-            <Flame className="w-5 h-5 text-amber-200" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-base font-black tracking-tight leading-none text-white">
-                RappiGas • Mapa Nacional de Distribuidores Autorizados
-              </h1>
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-white border border-white/30">
-                <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                Red Osinergmin SCOP
+      <div className="rg-store-hero hidden lg:block">
+        <div className="rg-store-hero-inner">
+          <div className="rg-store-hero-content">
+            <h1>
+              <span className="rg-store-hero-title-full">
+                Mapa Nacional de Cobertura y Distribuidores
               </span>
+              <span className="rg-store-hero-title-short">Cobertura</span>
+            </h1>
+            <div className="rg-store-hero-features">
+              <div className="rg-store-hero-feat">
+                <ShieldCheck />
+                <span>Red Osinergmin SCOP</span>
+              </div>
+              <div className="rg-store-hero-feat">
+                <Store />
+                <span>{distribuidores.length} distribuidores en 25 regiones</span>
+              </div>
+              <div className="rg-store-hero-feat">
+                <Scale />
+                <span>Balanza digital en puerta</span>
+              </div>
             </div>
-            <p className="text-[11px] text-orange-100 hidden sm:block mt-1">
-              {distribuidores.length} distribuidores y plantas en todo el Perú • Pesaje en balanza digital • Despacho express en 20-35 min
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs font-bold">
-          <div className="flex items-center gap-1.5 bg-black/20 border border-white/20 px-3 py-1.5 rounded-xl text-white text-[11px]">
-            <Store className="w-3.5 h-3.5 text-amber-300" />
-            <span><strong>{distribuidores.length}</strong> Distribuidores</span>
-          </div>
-          <div className="flex items-center gap-1.5 bg-white/15 border border-white/20 px-3 py-1.5 rounded-xl text-white text-[11px] hidden sm:flex">
-            <span role="img" aria-label="Perú">🇵🇪</span>
-            <span>25 Departamentos</span>
-          </div>
-          <div className="flex items-center gap-1.5 bg-gradient-to-r from-amber-300 to-yellow-300 text-amber-950 px-3 py-1.5 rounded-xl shadow-xs border border-white/80 font-black text-[11px]">
-            <Scale className="w-3.5 h-3.5 text-amber-900" />
-            <span>Balanza Digital</span>
-          </div>
-        </div>
-      </div>
-
-      {/* --------------------------------------------------------------------- */}
-      {/* 2. BARRA DE BÚSQUEDA Y FILTROS INTELIGENTES                           */}
-      {/* --------------------------------------------------------------------- */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-3 sm:p-4 space-y-3">
-        {/* Fila 1: Input de Búsqueda + Botones de Ubicación GPS */}
-        <form onSubmit={handleBuscarEnMapa} className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={busquedaTexto}
-              onChange={(e) => setBusquedaTexto(e.target.value)}
-              placeholder="Buscar por distrito, ciudad, dirección o nombre de distribuidor (ej. Los Olivos, Arequipa, Solgas)..."
-              className="w-full pl-10 pr-20 py-2.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition shadow-inner"
-            />
-            <button
-              type="submit"
-              disabled={buscandoDireccion}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1 cursor-pointer"
-            >
-              {buscandoDireccion ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Search className="w-3.5 h-3.5" />
-              )}
-              <span>Buscar</span>
-            </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="rg-store-hero-actions">
             <button
               type="button"
               onClick={handleMiGps}
               disabled={buscandoGps}
-              className="px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              title="Detectar mi ubicación actual y encontrar distribuidores cercanos"
+              className="rg-store-loc-btn"
+              title="Detectar mi ubicación actual y buscar distribuidores cercanos"
             >
-              <Navigation className={`w-3.5 h-3.5 text-orange-600 ${buscandoGps ? 'animate-spin' : ''}`} />
-              <span>{buscandoGps ? 'Localizando...' : '📍 Mi GPS'}</span>
+              <Navigation className={buscandoGps ? 'animate-spin' : ''} />
+              <span>
+                {buscandoGps
+                  ? 'Ubicando...'
+                  : deptoSeleccionado !== 'TODOS'
+                  ? distritoSeleccionado !== 'TODOS'
+                    ? distritoSeleccionado
+                    : deptoSeleccionado
+                  : 'Mi ubicación'}
+              </span>
             </button>
 
-            {(busquedaTexto || deptoSeleccionado !== 'TODOS' || marcaSeleccionada !== 'Todas') && (
-              <button
-                type="button"
-                onClick={handleLimpiarFiltros}
-                className="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-bold transition cursor-pointer"
-                title="Restablecer todos los filtros"
-              >
-                Limpiar
-              </button>
-            )}
-          </div>
-        </form>
-
-        {/* Fila 2: Selectores Cascada de Ubigeo (Región, Provincia, Distrito) y Marca */}
-        <div className="pt-2 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-orange-600" />
-              <span>Filtrar por Ubicación (Departamento, Provincia, Distrito):</span>
-            </span>
-            {cargandoUbigeo && (
-              <span className="text-[10px] text-orange-600 flex items-center gap-1 font-bold animate-pulse">
-                <RefreshCw className="w-3 h-3 animate-spin" />
-                Actualizando cobertura...
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-            {/* 1. Departamento / Región */}
-            <div>
-              <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                1. Región / Depto:
-              </label>
-              <select
-                value={deptoSeleccionado}
-                onChange={(e) => setDeptoSeleccionado(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 text-[11px] focus:ring-1 focus:ring-orange-500 hover:border-orange-400 cursor-pointer shadow-2xs"
-              >
-                <option value="TODOS">🇵🇪 Todo el Perú (Nacional)</option>
-                {departamentos.map((dep) => (
-                  <option key={dep} value={dep}>
-                    {dep}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Provincia */}
-            <div>
-              <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                2. Provincia:
-              </label>
-              <select
-                value={provinciaSeleccionada}
-                onChange={(e) => setProvinciaSeleccionada(e.target.value)}
-                disabled={deptoSeleccionado === 'TODOS' || provincias.length === 0}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 text-[11px] focus:ring-1 focus:ring-orange-500 hover:border-orange-400 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer shadow-2xs"
-              >
-                <option value="TODAS">
-                  {deptoSeleccionado === 'TODOS' ? 'Selecciona Región primero' : 'Todas las Provincias'}
-                </option>
-                {provincias.map((prov) => (
-                  <option key={prov} value={prov}>
-                    {prov}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 3. Distrito */}
-            <div>
-              <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                3. Distrito:
-              </label>
-              <select
-                value={distritoSeleccionado}
-                onChange={(e) => setDistritoSeleccionado(e.target.value)}
-                disabled={provinciaSeleccionada === 'TODAS' || distritos.length === 0}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 text-[11px] focus:ring-1 focus:ring-orange-500 hover:border-orange-400 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer shadow-2xs"
-              >
-                <option value="TODOS">
-                  {provinciaSeleccionada === 'TODAS' ? 'Selecciona Provincia primero' : 'Todos los Distritos'}
-                </option>
-                {distritos.map((dist) => (
-                  <option key={dist} value={dist}>
-                    {dist}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 4. Marca de Gas */}
-            <div>
-              <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
-                4. Marca de Balón:
-              </label>
-              <select
-                value={marcaSeleccionada}
-                onChange={(e) => setMarcaSeleccionada(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 text-[11px] focus:ring-1 focus:ring-orange-500 hover:border-orange-400 cursor-pointer shadow-2xs"
-              >
-                {MARCAS_LISTA.map((m) => (
-                  <option key={m} value={m}>
-                    {m === 'Todas' ? 'Todas las Marcas' : m}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Resumen del Filtro Activo y Contador de Resultados */}
-          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100 flex-wrap gap-2">
-            <div className="flex items-center gap-1.5 font-bold text-slate-700">
-              <span>Filtro activo:</span>
-              <span className="text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-md">
-                {distritoSeleccionado !== 'TODOS'
-                  ? `${distritoSeleccionado}, ${provinciaSeleccionada} (${deptoSeleccionado})`
-                  : provinciaSeleccionada !== 'TODAS'
-                  ? `${provinciaSeleccionada} (${deptoSeleccionado})`
-                  : deptoSeleccionado !== 'TODOS'
-                  ? `Región ${deptoSeleccionado}`
-                  : 'Nacional (Todo el Perú)'}
-              </span>
-              {marcaSeleccionada !== 'Todas' && (
-                <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                  {marcaSeleccionada}
-                </span>
-              )}
-            </div>
-
-            <div className="font-bold text-slate-600">
-              Mostrando <strong className="text-orange-600">{distribuidoresFiltrados.length}</strong> distribuidores
-            </div>
+            <Link href="/productos" className="rg-store-hero-cta">
+              <span>Ver Catálogo</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </div>
 
       {/* --------------------------------------------------------------------- */}
-      {/* 3. LAYOUT PRINCIPAL: MAPA INTERACTIVO (7 COLS) + DIRECTORIO (5 COLS)  */}
+      {/* 1B. VISTA MÓVIL ESTILO UBER EATS (IGUAL A /productos MÓVIL)           */}
       {/* --------------------------------------------------------------------- */}
-      <div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* COLUMNA IZQUIERDA: CONTENEDOR DEL MAPA NACIONAL (7 COLS) */}
-          <div className="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-md p-2.5 space-y-2 sticky top-[80px]">
-            <div className="flex items-center justify-between px-2 pt-1 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                <span className="font-black text-slate-900">
-                  Mapa Interactivo en Tiempo Real
-                </span>
-                <span className="text-slate-400 text-[10px] hidden sm:inline">
-                  (Haz clic en cualquier pin o marcador para ver detalles y pedir)
-                </span>
-              </div>
+      <MobileCoberturaMapaUber
+        distribuidores={distribuidoresFiltrados}
+        distribuidorActivo={distribuidorActivo}
+        ubicacionBuscada={ubicacionBuscada}
+        busquedaTexto={busquedaTexto}
+        buscandoDireccion={buscandoDireccion}
+        buscandoGps={buscandoGps}
+        departamentos={departamentos}
+        deptoSeleccionado={deptoSeleccionado}
+        provincias={provincias}
+        provinciaSeleccionada={provinciaSeleccionada}
+        distritos={distritos}
+        distritoSeleccionado={distritoSeleccionado}
+        marcas={MARCAS_LISTA}
+        marcaSeleccionada={marcaSeleccionada}
+        onCambiarBusquedaTexto={setBusquedaTexto}
+        onBuscarEnMapa={handleBuscarEnMapa}
+        onCambiarDepto={setDeptoSeleccionado}
+        onCambiarProvincia={setProvinciaSeleccionada}
+        onCambiarDistrito={setDistritoSeleccionado}
+        onCambiarMarca={setMarcaSeleccionada}
+        onLimpiarFiltros={handleLimpiarFiltros}
+        onUsarGps={handleMiGps}
+        onSeleccionarDistribuidor={handleSeleccionarDistribuidor}
+        onPedirGas={handlePedirGas}
+      />
 
-              {distribuidorActivo && (
+      {/* --------------------------------------------------------------------- */}
+      {/* 2. CONTENEDOR PRINCIPAL (STORE LOCATOR DESKTOP + GARANTÍA EN TODOS)   */}
+      {/* --------------------------------------------------------------------- */}
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-6 lg:pt-5 pb-14 space-y-8 font-sans">
+        {/* STORE LOCATOR 2 COLUMNAS DESKTOP: LISTA IZQUIERDA + MAPA PLOMO DERECHA */}
+        <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] xl:grid-cols-[340px_1fr] items-stretch">
+            {/* COLUMNA IZQUIERDA: Filtros compactos + Tarjetas de distribuidores */}
+            <div className="flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-[#F4F7FB] lg:h-[640px] p-2.5 gap-2">
+              {/* Tarjeta de filtros compacta */}
+              <div className="bg-white rounded-xl border border-slate-200/90 p-2.5 shadow-2xs space-y-2 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Buscador nacional
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                    {(cargandoUbigeo || cargandoApi) && (
+                      <RefreshCw className="w-2.5 h-2.5 animate-spin text-primary" />
+                    )}
+                    {distribuidoresFiltrados.length}{' '}
+                    {distribuidoresFiltrados.length === 1 ? 'distribuidor' : 'distribuidores'}
+                  </span>
+                </div>
+
+                {/* Input buscar distribuidor, distrito o dirección */}
+                <form onSubmit={handleBuscarEnMapa} className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={busquedaTexto}
+                    onChange={(e) => setBusquedaTexto(e.target.value)}
+                    placeholder="Buscar distrito, dirección o marca..."
+                    className="w-full h-8 pl-8 pr-8 rounded-lg bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-primary text-[11px] font-medium text-[#0B304D] placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-primary/15 transition"
+                  />
+                  {busquedaTexto.trim() && (
+                    <button
+                      type="submit"
+                      disabled={buscandoDireccion}
+                      title="Ubicar en el mapa"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md bg-primary hover:opacity-90 text-primary-foreground inline-flex items-center justify-center cursor-pointer transition"
+                    >
+                      {buscandoDireccion ? (
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <ArrowRight className="w-3 h-3" />
+                      )}
+                    </button>
+                  )}
+                </form>
+
+                {/* Selectores compactos: Departamento, Provincia, Distrito y Marca */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <select
+                    value={deptoSeleccionado}
+                    onChange={(e) => setDeptoSeleccionado(e.target.value)}
+                    aria-label="Departamento"
+                    className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 cursor-pointer truncate"
+                  >
+                    <option value="TODOS">Todo el Perú</option>
+                    {departamentos.map((dep) => (
+                      <option key={dep} value={dep}>
+                        {dep}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={provinciaSeleccionada}
+                    onChange={(e) => setProvinciaSeleccionada(e.target.value)}
+                    disabled={deptoSeleccionado === 'TODOS' || provincias.length === 0}
+                    aria-label="Provincia"
+                    className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer truncate"
+                  >
+                    <option value="TODAS">Provincia</option>
+                    {provincias.map((prov) => (
+                      <option key={prov} value={prov}>
+                        {prov}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={distritoSeleccionado}
+                    onChange={(e) => setDistritoSeleccionado(e.target.value)}
+                    disabled={provinciaSeleccionada === 'TODAS' || distritos.length === 0}
+                    aria-label="Distrito"
+                    className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer truncate"
+                  >
+                    <option value="TODOS">Distrito</option>
+                    {distritos.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={marcaSeleccionada}
+                    onChange={(e) => setMarcaSeleccionada(e.target.value)}
+                    aria-label="Marca de balón"
+                    className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 cursor-pointer truncate"
+                  >
+                    {MARCAS_LISTA.map((m) => (
+                      <option key={m} value={m}>
+                        {m === 'Todas' ? 'Todas las marcas' : m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Botón Restablecer filtros */}
                 <button
                   type="button"
-                  onClick={() => setDistribuidorActivo(null)}
-                  className="text-[11px] font-bold text-orange-600 hover:underline cursor-pointer"
+                  onClick={handleLimpiarFiltros}
+                  className="w-full h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B304D] text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer"
                 >
-                  Deseleccionar
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Restablecer filtros</span>
                 </button>
-              )}
+              </div>
+
+              {/* Lista vertical de tarjetas compactas */}
+              <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 max-h-[360px] lg:max-h-none">
+                {distribuidoresFiltrados.length === 0 ? (
+                  <div className="bg-white rounded-xl border border-slate-200 p-5 text-center space-y-2">
+                    <Store className="w-6 h-6 text-slate-300 mx-auto" />
+                    <p className="text-xs font-bold text-[#000365]">Sin resultados</p>
+                    <p className="text-[10.5px] text-slate-500">
+                      Prueba con otro distrito o restablece los filtros para ver todo el Perú.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleLimpiarFiltros}
+                      className="h-7 px-3 rounded-lg bg-primary hover:opacity-90 text-primary-foreground text-[10.5px] font-semibold cursor-pointer transition"
+                    >
+                      Ver todo el Perú
+                    </button>
+                  </div>
+                ) : (
+                  distribuidoresFiltrados.map((dist) => {
+                    const esActivo = distribuidorActivo?.publicId === dist.publicId;
+                    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${dist.latitud},${dist.longitud}`;
+
+                    return (
+                      <div
+                        key={dist.publicId}
+                        onClick={() => handleSeleccionarDistribuidor(dist)}
+                        className={`p-2.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
+                          esActivo
+                            ? 'bg-primary/8 border-primary/75 ring-1 ring-primary/20 shadow-xs'
+                            : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs'
+                        }`}
+                      >
+                        {/* Nombre + precio */}
+                        <div className="flex items-start justify-between gap-2">
+                          <h5
+                            className="font-bold text-[#0B304D] text-[12.5px] leading-tight line-clamp-1"
+                            title={dist.nombreComercial}
+                          >
+                            {dist.nombreComercial}
+                          </h5>
+                          <span className="text-[10.5px] font-bold text-primary whitespace-nowrap shrink-0">
+                            S/ {dist.precioDesde?.toFixed(2) || '45.00'}
+                          </span>
+                        </div>
+
+                        {/* Dirección */}
+                        <div className="flex items-start gap-1.5 text-[10.5px] text-slate-600 leading-tight">
+                          <MapPin className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
+                          <span className="line-clamp-1" title={dist.direccionFiscal}>
+                            {dist.direccionFiscal}
+                          </span>
+                        </div>
+
+                        {/* Pill tiempo + marca + teléfono */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                              {dist.tiempoMin || 20}-{dist.tiempoMax || 35} min
+                            </span>
+                            {dist.marca && (
+                              <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[9.5px] font-semibold whitespace-nowrap">
+                                {dist.marca}
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 truncate">
+                            <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                            <span className="truncate">{dist.telefono}</span>
+                          </span>
+                        </div>
+
+                        {/* Botones de acción compactos */}
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePedirGas(dist);
+                            }}
+                            className={`h-7 px-2.5 rounded-lg text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                              esActivo
+                                ? 'bg-primary hover:opacity-90 text-primary-foreground shadow-2xs'
+                                : 'bg-slate-50 hover:bg-primary text-[#0B304D] hover:text-primary-foreground border border-slate-200 hover:border-primary'
+                            }`}
+                          >
+                            <Store className="w-3 h-3" />
+                            <span>Ver tienda</span>
+                          </button>
+
+                          <a
+                            href={gmapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            title="Cómo llegar en Google Maps"
+                            className="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0B304D] border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap"
+                          >
+                            <Navigation className="w-2.5 h-2.5" />
+                            <span>Ruta</span>
+                          </a>
+
+                          <a
+                            href={`tel:${dist.telefono.replace(/\s+/g, '')}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Llamar a ${dist.nombreComercial}`}
+                            className="h-7 w-7 rounded-lg bg-white hover:bg-slate-50 text-slate-600 hover:text-primary border border-slate-200 inline-flex items-center justify-center transition ml-auto shrink-0"
+                          >
+                            <Phone className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
-            {/* Marco del Mapa */}
-            <div className="w-full h-[450px] sm:h-[540px] lg:h-[620px] rounded-xl overflow-hidden border border-slate-200 relative">
+            {/* COLUMNA DERECHA: Mapa tono plomo claro con controles flotantes */}
+            <div className="relative isolate z-0 w-full h-[460px] lg:h-[640px] bg-slate-100">
               <MapaNacionalCobertura
                 distribuidores={distribuidoresFiltrados}
                 distribuidorSeleccionadoId={distribuidorActivo?.publicId}
                 onSeleccionarDistribuidor={handleSeleccionarDistribuidor}
                 onPedirGas={handlePedirGas}
                 ubicacionBuscada={ubicacionBuscada}
+                estiloMapa="plomo"
               />
-            </div>
 
-            {/* Leyenda de Marcas al pie del Mapa */}
-            <div className="px-2 py-1.5 bg-slate-50 rounded-xl border border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-slate-400 text-[10px] uppercase tracking-wider">Leyenda:</span>
+              {/* Botón flotante minimalista "Mi ubicación" (mismo estilo que /productos) */}
+              <button
+                type="button"
+                onClick={handleMiGps}
+                disabled={buscandoGps}
+                title="Ir a mi ubicación actual"
+                className="absolute bottom-4 left-4 z-[450] h-9 px-3 rounded-lg bg-white hover:bg-slate-50 text-[#0B304D] border border-slate-200 shadow-sm text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <Navigation
+                  className={`w-3.5 h-3.5 text-primary ${buscandoGps ? 'animate-spin' : ''}`}
+                />
+                <span>{buscandoGps ? 'Ubicando...' : 'Mi ubicación'}</span>
+              </button>
+
+              {/* Leyenda compacta flotante en esquina inferior derecha */}
+              <div className="hidden sm:flex absolute bottom-4 right-4 z-[450] items-center gap-2.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg shadow-sm px-2.5 py-1.5 text-[10.5px] font-semibold text-slate-600">
                 <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0284c7]" /> Solgas
+                  <span className="w-2 h-2 rounded-full bg-[#0284c7]" /> Solgas
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a]" /> Zeta Gas
+                  <span className="w-2 h-2 rounded-full bg-[#16a34a]" /> Zeta
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c]" /> Primax Gas
+                  <span className="w-2 h-2 rounded-full bg-[#ea580c]" /> Primax
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]" /> Llamagas
+                  <span className="w-2 h-2 rounded-full bg-[#dc2626]" /> Llama
                 </span>
               </div>
 
-              <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px]">
-                ✓ Verificado por Osinergmin SCOP
-              </span>
-            </div>
-          </div>
-
-          {/* COLUMNA DERECHA: DIRECTORIO DE DISTRIBUIDORAS (5 COLS) */}
-          <div className="lg:col-span-5 xl:col-span-4 space-y-3">
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                  <Store className="w-4 h-4 text-orange-600" />
-                  <span>Plantas & Distribuidores</span>
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  {distribuidoresFiltrados.length} disponibles para despacho inmediato
-                </p>
-              </div>
-
-              <span className="text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-xl">
-                {deptoSeleccionado === 'TODOS' ? 'Nacional' : deptoSeleccionado}
-              </span>
-            </div>
-
-            {/* Lista Scrollable de Tarjetas */}
-            <div className="space-y-3 max-h-[620px] overflow-y-auto pr-1">
-              {distribuidoresFiltrados.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
-                  <Store className="w-10 h-10 text-slate-300 mx-auto" />
-                  <h3 className="font-black text-sm text-slate-800">
-                    No se encontraron distribuidores con esos filtros
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                    Intenta buscando con otra palabra o selecciona "🇵🇪 Todo el Perú" para ver toda la red.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleLimpiarFiltros}
-                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
-                  >
-                    Ver Todo el Perú
-                  </button>
-                </div>
-              ) : (
-                distribuidoresFiltrados.map((dist) => {
-                  const esActivo = distribuidorActivo?.publicId === dist.publicId;
-
-                  return (
-                    <div
-                      key={dist.publicId}
-                      onClick={() => handleSeleccionarDistribuidor(dist)}
-                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer bg-white relative space-y-2.5 ${
-                        esActivo
-                          ? 'border-orange-500 ring-2 ring-orange-400/50 shadow-md bg-orange-50/20'
-                          : 'border-slate-200/90 hover:border-orange-300 hover:shadow-xs'
-                      }`}
+              {/* Popup flotante compacto con botón cerrar (×) igual a /productos */}
+              {mostrarPopupMapa && distribuidorActivo && (
+                <div className="absolute top-2.5 left-14 z-[450] w-[252px] max-w-[calc(100%-68px)] bg-white rounded-xl border border-slate-200 shadow-lg p-2.5 space-y-1.5 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <h6 className="font-bold text-[#0B304D] text-[12px] leading-tight line-clamp-1">
+                      {distribuidorActivo.nombreComercial}
+                    </h6>
+                    <button
+                      type="button"
+                      onClick={() => setMostrarPopupMapa(false)}
+                      aria-label="Cerrar detalle"
+                      className="w-5 h-5 -mt-0.5 -mr-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
                     >
-                      {/* Cabecera de la Tarjeta */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 mb-0.5">
-                            <span className="text-[10px] font-extrabold uppercase px-2 py-0.2 rounded-full bg-slate-900 text-white">
-                              {dist.marca || 'Gas'}
-                            </span>
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-                              Osinergmin SCOP
-                            </span>
-                          </div>
-                          <h3 className="font-black text-xs sm:text-sm text-slate-900 leading-snug truncate" title={dist.nombreComercial}>
-                            {dist.nombreComercial}
-                          </h3>
-                          <p className="text-[10px] text-slate-500 font-mono">
-                            RUC: {dist.ruc} • {dist.distrito}, {dist.departamento}
-                          </p>
-                        </div>
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
 
-                        <span className="text-xs font-black text-orange-600 bg-orange-50 px-2 py-1 rounded-xl border border-orange-200 shrink-0 font-mono">
-                          Desde S/ {dist.precioDesde?.toFixed(2) || '45.00'}
-                        </span>
-                      </div>
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-slate-600 leading-tight">
+                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{distribuidorActivo.direccionFiscal}</span>
+                  </div>
 
-                      {/* Dirección y Métricas */}
-                      <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100 space-y-1">
-                        <div className="flex items-center gap-1 truncate" title={dist.direccionFiscal}>
-                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate">{dist.direccionFiscal}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-[10px] font-bold pt-0.5 border-t border-slate-200/60">
-                          <span className="text-emerald-700 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            Llegada: {dist.tiempoMin || 20}-{dist.tiempoMax || 35} min
-                          </span>
-                          <span className="text-orange-700">
-                            ✓ Balanza digital en puerta
-                          </span>
-                        </div>
-                      </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[9.5px] font-semibold whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      {distribuidorActivo.tiempoMin || 20}-{distribuidorActivo.tiempoMax || 35} min
+                    </span>
 
-                      {/* Botones de Acción */}
-                      <div className="flex items-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handlePedirGas(dist);
-                          }}
-                          className="flex-1 py-2 px-3 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-xs font-black shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Truck className="w-3.5 h-3.5" />
-                          <span>Pedir a esta Planta</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
+                    <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 truncate">
+                      <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                      <span className="truncate">{distribuidorActivo.telefono}</span>
+                    </span>
+                  </div>
 
-                        <a
-                          href={`tel:${dist.telefono.replace(/\s+/g, '')}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="p-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl transition flex items-center justify-center"
-                          title={`Llamar a ${dist.nombreComercial}`}
-                        >
-                          <Phone className="w-4 h-4 text-emerald-600" />
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => handlePedirGas(distribuidorActivo)}
+                      className="flex-1 h-7 px-2.5 rounded-lg bg-primary hover:opacity-90 text-primary-foreground text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition"
+                    >
+                      <Store className="w-3 h-3" />
+                      <span>Ver tienda</span>
+                    </button>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${distribuidorActivo.latitud},${distribuidorActivo.longitud}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-7 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#0B304D] border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition"
+                    >
+                      <Navigation className="w-2.5 h-2.5" />
+                      <span>Ruta</span>
+                    </a>
+                  </div>
+                </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* --------------------------------------------------------------------- */}
+        {/* 3. SECCIÓN DE GARANTÍA NACIONAL (ESTILO LIMPIO /productos)            */}
+        {/* --------------------------------------------------------------------- */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Garantía Nacional RappiGas
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#000365] tracking-tight mt-0.5">
+                ¿Por qué pedir a través de nuestra red autorizada?
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 max-w-md">
+              Auditamos cada planta y distribuidor para garantizar peso exacto, seguridad y entrega rápida.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white rounded-2xl border border-[#E6EAF2] p-4 shadow-2xs space-y-2 hover:border-primary/40 transition">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <Scale className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="font-bold text-sm text-[#000365]">Balanza Digital en Puerta</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Exige el pesaje frente a ti. Comprobamos los 10kg o 15kg netos de gas antes de pagar.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E6EAF2] p-4 shadow-2xs space-y-2 hover:border-primary/40 transition">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <ShieldCheck className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="font-bold text-sm text-[#000365]">Certificación Osinergmin</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Cilindros oficiales con registro SCOP y precinto termosellado antifuga inviolable.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E6EAF2] p-4 shadow-2xs space-y-2 hover:border-primary/40 transition">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <Clock className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="font-bold text-sm text-[#000365]">Despacho en 20 a 35 Min</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Tu pedido se asigna a la distribuidora más cercana a tu GPS para llegar más rápido.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E6EAF2] p-4 shadow-2xs space-y-2 hover:border-primary/40 transition">
+              <div className="w-9 h-9 rounded-xl bg-orange-50 text-[#FF5722] flex items-center justify-center">
+                <CreditCard className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="font-bold text-sm text-[#000365]">Pago Contra Entrega</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Paga al recibir con Yape, Plin, tarjeta POS inalámbrico o efectivo con boleta/factura.
+              </p>
+            </div>
+          </div>
+
+          {/* Banner para Afiliar Nuevas Distribuidoras (paleta Navy corporativa) */}
+          <div
+            className="rounded-2xl p-6 sm:p-7 text-white border border-white/10 shadow-lg flex flex-col md:flex-row items-center justify-between gap-5"
+            style={{
+              background:
+                'linear-gradient(135deg, #000247 0%, #000365 55%, #000480 100%)',
+            }}
+          >
+            <div className="space-y-1.5 text-center md:text-left">
+              <div className="inline-flex items-center gap-1.5 text-[#FF8A65] font-bold text-xs uppercase tracking-wider">
+                <Building2 className="w-4 h-4" />
+                <span>Para Plantas y Distribuidoras de Gas</span>
+              </div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-white">
+                ¿Tienes una distribuidora autorizada de GLP en Perú?
+              </h3>
+              <p className="text-xs sm:text-sm text-white/75 max-w-xl">
+                Únete a la plataforma tecnológica RappiGas. Recibe pedidos geolocalizados en tu distrito y optimiza tu flota de repartidores.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href="/afiliar-distribuidora"
+                className="rg-store-hero-cta"
+                style={{ height: '40px', padding: '0 20px' }}
+              >
+                <span>Afiliar mi Empresa</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
-
-      {/* --------------------------------------------------------------------- */}
-      {/* 4. SECCIÓN DE CONFIANZA & SEGURIDAD DE LA RED RAPPI GAS               */}
-      {/* --------------------------------------------------------------------- */}
-      <section className="mt-10 space-y-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2 mb-6">
-          <span className="text-xs font-black text-orange-600 uppercase tracking-wider bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
-            Garantía Nacional RappiGas
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            ¿Por qué comprar a través de nuestra red de distribuidores?
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Auditamos rigurosamente a cada distribuidor para garantizar peso exacto, seguridad y rapidez en cada entrega.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold">
-              <Scale className="w-5 h-5 text-orange-600" />
-            </div>
-            <h3 className="font-black text-sm text-slate-900">Balanza Digital en Puerta</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Exige el pesaje frente a ti. Comprobamos los 10kg o 15kg netos de gas antes de que pagues un solo sol.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <h3 className="font-black text-sm text-slate-900">Certificación Osinergmin SCOP</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              100% cilindros oficiales de marcas reconocidas con precinto termosellado antifuga inviolable.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-bold">
-              <Clock className="w-5 h-5 text-sky-600" />
-            </div>
-            <h3 className="font-black text-sm text-slate-900">Despacho Local en 20 a 35 Min</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              El pedido es asignado a la distribuidora más cercana a tu GPS para asegurar la llegada más rápida.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
-              <CreditCard className="w-5 h-5 text-amber-600" />
-            </div>
-            <h3 className="font-black text-sm text-slate-900">Pago Contra Entrega Seguro</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Paga al recibir: Yape, Plin, tarjeta con POS inalámbrico o efectivo exacto con boleta o factura legal.
-            </p>
-          </div>
-        </div>
-
-        {/* Banner para Afiliar Nuevas Distribuidoras */}
-        <div className="mt-8 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-6 sm:p-8 border border-slate-700 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
-          <div className="space-y-1.5 text-center md:text-left">
-            <div className="inline-flex items-center gap-1.5 text-orange-400 font-extrabold text-xs uppercase tracking-wider">
-              <Building2 className="w-4 h-4" />
-              <span>Para Plantas y Distribuidoras de Gas</span>
-            </div>
-            <h3 className="text-lg sm:text-xl font-black text-white">
-              ¿Tienes una distribuidora autorizada de GLP en Perú?
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-              Únete a la plataforma tecnológica RappiGas. Recibe pedidos geolocalizados de clientes en tu distrito y optimiza tu flota de repartidores.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/afiliar-distribuidora"
-              className="px-5 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center gap-2"
-            >
-              <span>Afiliar mi Empresa a la Red</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

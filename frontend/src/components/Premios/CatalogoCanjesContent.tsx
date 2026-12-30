@@ -1377,13 +1377,15 @@ export default function CatalogoCanjesContent({
               })}
             </div>
           ) : (
-            /* GRILLA PRINCIPAL FULL-WIDTH (2 COLS MÓVIL · 3-5 COLS WEB) */
+            /* GRILLA PRINCIPAL (4 EN 4 POR DEFECTO EN CATÁLOGO PÚBLICO) */
             <div
               className={`grid gap-3 sm:gap-4 ${
                 modoVista === "grid3"
                   ? mostrarSidebarDesktop
                     ? "grid-cols-2 sm:grid-cols-3"
                     : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+                  : modo === "publico"
+                  ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
                   : mostrarSidebarDesktop
                   ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                   : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"

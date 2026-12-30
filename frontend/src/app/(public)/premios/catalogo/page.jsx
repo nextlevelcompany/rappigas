@@ -12,14 +12,14 @@ export default function CatalogoPremiosPublicoPage() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        /* Espaciado superior para que el header público fijo no tape el contenido */
+        /* HeaderPrincipal ya incluye el spacer en páginas internas */
         .catalogo-public-page {
-          padding-top: 108px !important;
+          padding-top: 16px !important;
           font-family: 'Inter', var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         }
         @media (max-width: 820px) {
           .catalogo-public-page {
-            padding-top: 94px !important;
+            padding-top: 12px !important;
           }
         }
         .catalogo-public-page a {
@@ -43,7 +43,7 @@ export default function CatalogoPremiosPublicoPage() {
         }}
       />
 
-      <div className="w-full px-3 sm:px-6 lg:px-8">
+      <div className="header-inner">
         <CatalogoCanjesContent modo="publico" />
       </div>
     </div>

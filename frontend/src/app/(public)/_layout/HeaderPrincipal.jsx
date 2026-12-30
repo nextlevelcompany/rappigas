@@ -3,13 +3,21 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuthStore } from '@/store/auth-store';
 import './rappigas-chrome.css';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Inicio' },
   { href: '/productos', label: 'Productos' },
   { href: '/cobertura', label: 'Cobertura' },
-  { href: '/premios', label: 'Premios' },
+  {
+    href: '/premios',
+    label: 'Premios',
+    children: [
+      { href: '/premios', label: 'Club de Premios' },
+      { href: '/premios/catalogo', label: 'Catálogo de Premios' },
+    ],
+  },
   { href: '/nosotros', label: 'Nosotros' },
   { href: '/contacto', label: 'Contacto' },
 ];
@@ -17,10 +25,24 @@ const NAV_ITEMS = [
 export default function HeaderPrincipal() {
   const pathname = usePathname();
   const isHome = pathname === '/';
+  const { estaAutenticado, usuario, cargarSesionDesdeStorage } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(null);
   const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    cargarSesionDesdeStorage();
+  }, [cargarSesionDesdeStorage]);
+
+  const rutaPanel =
+    usuario?.rol === 'ADMIN'
+      ? '/admin/dashboard'
+      : usuario?.rol === 'EMPRESA'
+      ? '/empresa/dashboard'
+      : '/cliente/tienda';
+
+  const primerNombre = usuario?.nombres?.trim().split(/\s+/)[0] || 'Mi cuenta';
 
   // Sync live cart count from localStorage + custom events
   useEffect(() => {
@@ -160,20 +182,71 @@ export default function HeaderPrincipal() {
               </Link>
 
               <nav className="nav-center" aria-label="Menú principal">
-                {NAV_ITEMS.map((item) => (
-                  <Link
-                    key={item.href}
-                    className={`nav-link${pathname === item.href ? ' is-active' : ''}`}
-                    href={item.href}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {NAV_ITEMS.map((item) => {
+                  const isActive =
+                    pathname === item.href ||
+                    (item.children && pathname?.startsWith(`${item.href}/`));
+
+                  if (item.children) {
+                    return (
+                      <div key={item.href} className="nav-item-dropdown">
+                        <Link
+                          className={`nav-link nav-link--has-sub${isActive ? ' is-active' : ''}`}
+                          href={item.href}
+                        >
+                          <span>{item.label}</span>
+                          <svg
+                            className="nav-chevron"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </Link>
+                        <div className="nav-dropdown-menu" role="menu">
+                          {item.children.map((sub) => (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              role="menuitem"
+                              className={`nav-dropdown-link${pathname === sub.href ? ' is-active' : ''}`}
+                            >
+                              {sub.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.href}
+                      className={`nav-link${isActive ? ' is-active' : ''}`}
+                      href={item.href}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
               </nav>
 
               <div className="nav-right">
-                <Link className="nav-login" href="/auth/login">Log in</Link>
-                <Link className="nav-signin" href="/auth/login">Sign in</Link>
+                {estaAutenticado && usuario ? (
+                  <Link className="nav-signin" href={rutaPanel} title={`Ir al panel de ${usuario.nombres}`}>
+                    {primerNombre}
+                  </Link>
+                ) : (
+                  <>
+                    <Link className="nav-login" href="/auth/login">Ingresar</Link>
+                    <Link className="nav-signin" href="/auth/registro-cliente">Registrarse</Link>
+                  </>
+                )}
                 <Link className="nav-order" href="/productos">Pedir Gas</Link>
                 <Link className="nav-icon" href="/productos" aria-label="Buscar">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
@@ -252,17 +325,37 @@ export default function HeaderPrincipal() {
 
         <nav className="rg-mobile-nav">
           {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`rg-mobile-link${pathname === item.href ? ' is-active' : ''}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span>{item.label}</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </Link>
+            <div key={item.href}>
+              <Link
+                href={item.href}
+                className={`rg-mobile-link${
+                  pathname === item.href ||
+                  (item.children && pathname?.startsWith(`${item.href}/`))
+                    ? ' is-active'
+                    : ''
+                }`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>{item.label}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </Link>
+              {item.children && (
+                <div className="rg-mobile-subnav">
+                  {item.children.map((sub) => (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      className={`rg-mobile-sublink${pathname === sub.href ? ' is-active' : ''}`}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <span>{sub.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
         </nav>
 
@@ -270,9 +363,20 @@ export default function HeaderPrincipal() {
           <Link href="/productos" className="rg-mobile-btn rg-mobile-btn--orange" onClick={() => setMenuOpen(false)}>
             Pedir Gas Ahora
           </Link>
-          <Link href="/auth/login" className="rg-mobile-btn rg-mobile-btn--navy" onClick={() => setMenuOpen(false)}>
-            Iniciar Sesión
-          </Link>
+          {estaAutenticado && usuario ? (
+            <Link href={rutaPanel} className="rg-mobile-btn rg-mobile-btn--navy" onClick={() => setMenuOpen(false)}>
+              Mi cuenta ({primerNombre})
+            </Link>
+          ) : (
+            <>
+              <Link href="/auth/login" className="rg-mobile-btn rg-mobile-btn--navy" onClick={() => setMenuOpen(false)}>
+                Ingresar
+              </Link>
+              <Link href="/auth/registro-cliente" className="rg-mobile-affiliate" onClick={() => setMenuOpen(false)}>
+                ¿Nuevo aquí? Crear cuenta →
+              </Link>
+            </>
+          )}
           <Link href="/auth/registro-empresa" className="rg-mobile-affiliate" onClick={() => setMenuOpen(false)}>
             ¿Eres Distribuidor? Afíliate →
           </Link>

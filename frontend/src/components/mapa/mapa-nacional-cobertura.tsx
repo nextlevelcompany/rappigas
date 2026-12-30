@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { Compass } from "lucide-react";
 import { useUIThemeStore } from "@/store/ui-theme.store";
 
 export interface DistribuidorNacional {
@@ -34,107 +35,202 @@ interface MapaNacionalCoberturaProps {
   centroInicial?: [number, number];
   zoomInicial?: number;
   ubicacionBuscada?: { lat: number; lng: number; etiqueta?: string; zoom?: number } | null;
+  estiloMapa?: "estandar" | "plomo";
+  desplazarControlesTop?: boolean;
 }
 
-// Icono por marca de distribuidora
-const obtenerColorMarca = (nombre: string = "", marca: string = "") => {
+// SVG limpio de llama (sin emojis que varíen por sistema operativo)
+const FLAME_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+
+const PIN_DOT_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>`;
+
+// Paleta sobria por marca de distribuidora
+const obtenerColorMarca = (
+  nombre: string = "",
+  marca: string = "",
+  primaryColor: string = "#14A3A8"
+) => {
   const txt = `${nombre} ${marca}`.toLowerCase();
-  if (txt.includes("solgas")) return { bg: "#0284c7", border: "#38bdf8", tag: "Solgas", emoji: "🔥" };
-  if (txt.includes("zeta")) return { bg: "#16a34a", border: "#4ade80", tag: "Zeta Gas", emoji: "🟢" };
-  if (txt.includes("primax")) return { bg: "#ea580c", border: "#fb923c", tag: "Primax Gas", emoji: "⚡" };
-  if (txt.includes("llama")) return { bg: "#dc2626", border: "#f87171", tag: "Llamagas", emoji: "🔴" };
-  return { bg: "#03246b", border: "#60a5fa", tag: "RappiGas", emoji: "🏪" };
+  if (txt.includes("solgas")) return { bg: "#0284c7", tag: "Solgas" };
+  if (txt.includes("zeta")) return { bg: "#16a34a", tag: "Zeta Gas" };
+  if (txt.includes("primax")) return { bg: "#ea580c", tag: "Primax Gas" };
+  if (txt.includes("llama")) return { bg: "#dc2626", tag: "Llamagas" };
+  return { bg: primaryColor, tag: "RappiGas" };
 };
 
-const crearIconoNacional = (
+// Pin minimalista circular (sin texto invasivo; muestra etiqueta limpia solo si está seleccionado)
+const crearIconoDistribuidor = (
   dist: DistribuidorNacional,
-  esSeleccionado: boolean
+  esSeleccionado: boolean,
+  primaryColor: string,
+  mostrarEtiqueta: boolean
 ) => {
-  const brand = obtenerColorMarca(dist.nombreComercial, dist.marca);
-  const bg = esSeleccionado ? "#dc2626" : brand.bg;
-  const border = esSeleccionado ? "#fed7aa" : "#ffffff";
-  const ringStyle = esSeleccionado
-    ? "box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.4), 0 8px 20px rgba(0,0,0,0.4); transform: scale(1.15);"
-    : "box-shadow: 0 3px 12px rgba(0,0,0,0.3);";
+  const brand = obtenerColorMarca(dist.nombreComercial, dist.marca, primaryColor);
 
-  const nombreCorto =
-    dist.nombreComercial.length > 20
-      ? dist.nombreComercial.substring(0, 18) + "..."
-      : dist.nombreComercial;
+  if (esSeleccionado) {
+    const nombreCorto =
+      dist.nombreComercial.length > 22
+        ? dist.nombreComercial.substring(0, 20) + "…"
+        : dist.nombreComercial;
+
+    return L.divIcon({
+      className: "rg-map-pin-selected",
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;width:156px;margin-left:-78px;margin-top:-44px;">
+          <div style="
+            width:34px;
+            height:34px;
+            background:${primaryColor};
+            border:2.5px solid #ffffff;
+            border-radius:50% 50% 50% 0;
+            transform:rotate(-45deg);
+            box-shadow:0 0 0 5px color-mix(in srgb, ${primaryColor} 30%, transparent), 0 6px 16px rgba(11, 48, 77, 0.35);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+          ">
+            <div style="transform:rotate(45deg);color:#ffffff;display:flex;align-items:center;justify-content:center;">
+              ${FLAME_SVG}
+            </div>
+          </div>
+          <div style="
+            margin-top:5px;
+            background:#0B304D;
+            color:#ffffff;
+            font-size:10px;
+            font-weight:700;
+            padding:2px 8px;
+            border-radius:9999px;
+            white-space:nowrap;
+            border:1.5px solid #ffffff;
+            box-shadow:0 3px 10px rgba(11, 48, 77, 0.28);
+            max-width:152px;
+            overflow:hidden;
+            text-overflow:ellipsis;
+          ">
+            ${nombreCorto}
+          </div>
+        </div>
+      `,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+  }
+
+  // Pin compacto normal: círculo limpio con borde blanco y llama SVG
+  const labelHtml = mostrarEtiqueta
+    ? `<div style="
+        margin-top:3px;
+        background:rgba(255,255,255,0.96);
+        color:#0B304D;
+        font-size:9.5px;
+        font-weight:700;
+        padding:1px 6px;
+        border-radius:9999px;
+        white-space:nowrap;
+        border:1px solid #cbd5e1;
+        box-shadow:0 2px 6px rgba(15,23,42,0.14);
+        max-width:118px;
+        overflow:hidden;
+        text-overflow:ellipsis;
+      ">${dist.distrito}</div>`
+    : "";
 
   return L.divIcon({
-    className: `marker-dist-nacional ${esSeleccionado ? "seleccionado" : ""}`,
+    className: "rg-map-pin-dot",
     html: `
-      <div style="display: flex; flex-direction: column; align-items: center; cursor: pointer; pointer-events: auto; width: 140px; margin-left: -70px; margin-top: -42px;">
+      <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;width:120px;margin-left:-60px;margin-top:-14px;">
         <div style="
-          background: ${bg};
-          border: 2px solid ${border};
-          color: #ffffff;
-          padding: 4px 7px;
-          border-radius: 20px;
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          ${ringStyle}
-          transition: all 0.2s ease-in-out;
+          width:26px;
+          height:26px;
+          border-radius:9999px;
+          background:${brand.bg};
+          border:2.5px solid #ffffff;
+          color:#ffffff;
+          box-shadow:0 3px 10px rgba(15, 23, 42, 0.28);
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          transition:transform 0.15s ease;
         ">
-          <span style="font-size: 13px; line-height: 1;">${brand.emoji}</span>
-          <span style="font-size: 10px; font-weight: 800; white-space: nowrap; max-width: 95px; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px;">
-            ${nombreCorto}
-          </span>
+          ${FLAME_SVG}
         </div>
-        <div style="
-          width: 0;
-          height: 0;
-          border-left: 6px solid transparent;
-          border-right: 6px solid transparent;
-          border-top: 7px solid ${bg};
-          margin-top: -1px;
-        "></div>
+        ${labelHtml}
       </div>
     `,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
-    popupAnchor: [0, -38],
   });
 };
 
-// Icono para pin de búsqueda / GPS
-const crearIconoBusqueda = (etiqueta: string = "Ubicación seleccionada", primaryColor: string = "#14A3A8") => {
+// Pin de agrupación (cluster) cuando varios distribuidores están cerca al alejar el mapa
+const crearIconoCluster = (cantidad: number, primaryColor: string) => {
+  const size = cantidad >= 10 ? 40 : cantidad >= 5 ? 36 : 32;
+  const offset = size / 2;
+
   return L.divIcon({
-    className: "marker-busqueda-gps",
+    className: "rg-map-cluster",
     html: `
-      <div style="display: flex; flex-direction: column; align-items: center; width: 120px; margin-left: -60px; margin-top: -46px;">
+      <div style="
+        width:${size}px;
+        height:${size}px;
+        margin-left:-${offset}px;
+        margin-top:-${offset}px;
+        border-radius:9999px;
+        background:#000365;
+        border:2.5px solid #ffffff;
+        color:#ffffff;
+        font-size:${cantidad >= 10 ? 12.5 : 11.5}px;
+        font-weight:800;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        cursor:pointer;
+        box-shadow:0 0 0 5px color-mix(in srgb, ${primaryColor} 28%, transparent), 0 4px 14px rgba(0, 3, 101, 0.34);
+        letter-spacing:-0.02em;
+      ">
+        ${cantidad}
+      </div>
+    `,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+};
+
+// Pin limpio para búsqueda / GPS del usuario
+const crearIconoBusqueda = (etiqueta: string = "Tu ubicación", primaryColor: string = "#14A3A8") => {
+  return L.divIcon({
+    className: "rg-map-pin-user",
+    html: `
+      <div style="display:flex;flex-direction:column;align-items:center;width:128px;margin-left:-64px;margin-top:-16px;">
         <div style="
-          width: 36px;
-          height: 36px;
-          background: ${primaryColor};
-          border: 3px solid #ffffff;
-          border-radius: 50% 50% 50% 0;
-          transform: rotate(-45deg);
-          box-shadow: 0 4px 16px color-mix(in srgb, ${primaryColor} 55%, transparent);
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          width:28px;
+          height:28px;
+          border-radius:9999px;
+          background:#000365;
+          border:2.5px solid #ffffff;
+          color:#ffffff;
+          box-shadow:0 0 0 6px color-mix(in srgb, ${primaryColor} 28%, transparent), 0 4px 12px rgba(0, 3, 101, 0.35);
+          display:flex;
+          align-items:center;
+          justify-content:center;
         ">
-          <div style="transform: rotate(45deg); color: #ffffff; font-size: 16px; font-weight: bold; line-height: 1;">
-            📍
-          </div>
+          ${PIN_DOT_SVG}
         </div>
         <div style="
-          margin-top: 3px;
-          background: #0f172a;
-          color: #ffffff;
-          font-size: 9.5px;
-          font-weight: 800;
-          padding: 2px 8px;
-          border-radius: 9999px;
-          white-space: nowrap;
-          border: 1.5px solid #ffffff;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-          max-width: 120px;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          margin-top:4px;
+          background:#000365;
+          color:#ffffff;
+          font-size:9.5px;
+          font-weight:700;
+          padding:2px 8px;
+          border-radius:9999px;
+          white-space:nowrap;
+          border:1.5px solid #ffffff;
+          box-shadow:0 2px 8px rgba(0, 3, 101, 0.28);
+          max-width:124px;
+          overflow:hidden;
+          text-overflow:ellipsis;
         ">
           ${etiqueta}
         </div>
@@ -142,7 +238,6 @@ const crearIconoBusqueda = (etiqueta: string = "Ubicación seleccionada", primar
     `,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
-    popupAnchor: [0, -46],
   });
 };
 
@@ -151,18 +246,19 @@ export function MapaNacionalCobertura({
   distribuidorSeleccionadoId,
   onSeleccionarDistribuidor,
   onPedirGas,
-  centroInicial = [-9.19, -75.015], // Centroide de Perú a nivel nacional
+  centroInicial = [-9.19, -75.015],
   zoomInicial = 5.7,
   ubicacionBuscada,
+  estiloMapa = "estandar",
+  desplazarControlesTop = false,
 }: MapaNacionalCoberturaProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const busquedaMarkerRef = useRef<L.Marker | null>(null);
-  const markersMapRef = useRef<Map<string, L.Marker>>(new Map());
+  const [zoomActual, setZoomActual] = useState<number>(zoomInicial);
   const primaryColor = useUIThemeStore((state) => state.primaryColor) || "#14A3A8";
 
-  // Callbacks actualizados
   const onSeleccionarRef = useRef(onSeleccionarDistribuidor);
   onSeleccionarRef.current = onSeleccionarDistribuidor;
 
@@ -181,10 +277,18 @@ export function MapaNacionalCobertura({
     const mapa = L.map(mapContainerRef.current, {
       center: centroInicial,
       zoom: zoomInicial,
-      zoomControl: true,
+      zoomControl: !desplazarControlesTop,
       minZoom: 5,
       maxZoom: 18,
     });
+
+    if (desplazarControlesTop) {
+      const zoomCtrl = L.control.zoom({ position: "topleft" }).addTo(mapa);
+      const zoomEl = zoomCtrl.getContainer();
+      if (zoomEl) {
+        zoomEl.style.marginTop = "62px";
+      }
+    }
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution:
@@ -192,9 +296,22 @@ export function MapaNacionalCobertura({
       maxZoom: 19,
     }).addTo(mapa);
 
+    if (estiloMapa === "plomo") {
+      const tilePane = mapa.getPane("tilePane");
+      if (tilePane) {
+        tilePane.style.filter =
+          "grayscale(100%) brightness(1.05) contrast(0.88) opacity(0.9)";
+      }
+    }
+
     const markersLayer = L.layerGroup().addTo(mapa);
     markersLayerRef.current = markersLayer;
     mapInstanceRef.current = mapa;
+
+    const onZoomEnd = () => {
+      setZoomActual(mapa.getZoom());
+    };
+    mapa.on("zoomend", onZoomEnd);
 
     const resizeObserver = new ResizeObserver(() => {
       mapa.invalidateSize();
@@ -209,120 +326,145 @@ export function MapaNacionalCobertura({
 
     return () => {
       clearTimeout(timer);
+      mapa.off("zoomend", onZoomEnd);
       resizeObserver.disconnect();
       mapa.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
       busquedaMarkerRef.current = null;
-      markersMapRef.current.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Renderizado reactivo de marcadores al cambiar la lista de distribuidores
+  // 2. Renderizado reactivo con clustering inteligente según nivel de zoom
   useEffect(() => {
     const mapa = mapInstanceRef.current;
     const markersLayer = markersLayerRef.current;
     if (!mapa || !markersLayer) return;
 
     markersLayer.clearLayers();
-    markersMapRef.current.clear();
 
-    const bounds = L.latLngBounds([]);
+    const validos = distribuidores.filter((d) => d.latitud && d.longitud);
+    const zoom = mapa.getZoom();
+    const usarCluster = zoom < 11;
+    const radioClusterPx = zoom <= 6 ? 42 : zoom <= 8 ? 36 : 30;
+    const mostrarEtiquetaCorta = zoom >= 12;
 
-    distribuidores.forEach((dist) => {
-      if (!dist.latitud || !dist.longitud) return;
+    if (!usarCluster) {
+      // Modo detallado: todos los pines individuales limpios
+      validos.forEach((dist) => {
+        const esSeleccionado = dist.publicId === distribuidorSeleccionadoId;
+        const marker = L.marker([dist.latitud, dist.longitud], {
+          icon: crearIconoDistribuidor(dist, esSeleccionado, primaryColor, mostrarEtiquetaCorta),
+          zIndexOffset: esSeleccionado ? 1000 : 100,
+        });
 
-      const esSeleccionado = dist.publicId === distribuidorSeleccionadoId;
-      const marker = L.marker([dist.latitud, dist.longitud], {
-        icon: crearIconoNacional(dist, esSeleccionado),
-        zIndexOffset: esSeleccionado ? 1000 : 100,
-      });
-
-      // Crear popup interactivo
-      const brand = obtenerColorMarca(dist.nombreComercial, dist.marca);
-      const popupHtml = `
-        <div style="font-family: inherit; width: 240px; padding: 2px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-            <span style="font-size: 9px; font-weight: 800; background: ${brand.bg}; color: #ffffff; padding: 2px 8px; border-radius: 9999px;">
-              ${brand.tag} Autorizado
-            </span>
-            <span style="font-size: 9px; font-weight: 800; color: #166534; background: #dcfce7; padding: 1px 6px; border-radius: 4px;">
-              Osinergmin SCOP
-            </span>
-          </div>
-
-          <h4 style="margin: 0 0 2px 0; font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.2;">
-            ${dist.nombreComercial}
-          </h4>
-          <div style="font-size: 10px; color: #64748b; margin-bottom: 6px;">
-            RUC: <strong>${dist.ruc}</strong> • ${dist.distrito}, ${dist.departamento}
-          </div>
-
-          <div style="font-size: 11px; color: #334155; margin-bottom: 8px; line-height: 1.3; background: #f8fafc; padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0;">
-            📍 <strong>Dirección:</strong> ${dist.direccionFiscal}<br/>
-            ⚡ <strong>Despacho:</strong> ${dist.tiempoMin || 20}-${dist.tiempoMax || 35} min<br/>
-            📞 <strong>Tel:</strong> <a href="tel:${dist.telefono}" style="color: #0284c7; font-weight: bold; text-decoration: none;">${dist.telefono}</a>
-          </div>
-
-          <button
-            id="btn-pedir-dist-${dist.publicId}"
-            type="button"
-            style="
-              width: 100%;
-              background: ${primaryColor};
-              color: #ffffff;
-              font-weight: 800;
-              font-size: 11.5px;
-              padding: 7px 10px;
-              border: none;
-              border-radius: 8px;
-              cursor: pointer;
-              box-shadow: 0 2px 6px color-mix(in srgb, ${primaryColor} 40%, transparent);
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              gap: 4px;
-            "
-          >
-            🛒 Pedir Balón a este Distribuidor
-          </button>
-        </div>
-      `;
-
-      marker.bindPopup(popupHtml, {
-        maxWidth: 270,
-        className: "pidegas-popup-custom",
-      });
-
-      marker.on("popupopen", () => {
-        const btn = document.getElementById(`btn-pedir-dist-${dist.publicId}`);
-        if (btn) {
-          btn.onclick = () => {
-            onPedirGasRef.current?.(dist);
-          };
+        if (!esSeleccionado) {
+          marker.bindTooltip(
+            `<div style="font-family:inherit;line-height:1.25;">
+              <div style="font-weight:700;color:#0B304D;font-size:11.5px;">${dist.nombreComercial}</div>
+              <div style="color:#64748b;font-size:10px;">${dist.distrito} · Desde S/ ${(dist.precioDesde || 45).toFixed(2)}</div>
+            </div>`,
+            { direction: "top", offset: [0, -14], opacity: 0.98 }
+          );
         }
-      });
 
-      marker.on("click", () => {
-        onSeleccionarRef.current(dist);
-      });
+        marker.on("click", () => {
+          onSeleccionarRef.current(dist);
+        });
 
-      marker.addTo(markersLayer);
-      markersMapRef.current.set(dist.publicId, marker);
-      bounds.extend([dist.latitud, dist.longitud]);
+        marker.addTo(markersLayer);
+      });
+      return;
+    }
+
+    // Agrupación en espacio de píxeles para evitar superposición (especialmente en Lima)
+    const clusters: { items: DistribuidorNacional[]; px: L.Point }[] = [];
+
+    validos.forEach((dist) => {
+      const pt = mapa.latLngToContainerPoint([dist.latitud, dist.longitud]);
+
+      // Si es el distribuidor seleccionado, mantenerlo visible de forma individual
+      if (dist.publicId === distribuidorSeleccionadoId) {
+        clusters.push({ items: [dist], px: pt });
+        return;
+      }
+
+      const grupo = clusters.find(
+        (c) =>
+          !(c.items.length === 1 && c.items[0].publicId === distribuidorSeleccionadoId) &&
+          c.px.distanceTo(pt) < radioClusterPx
+      );
+
+      if (grupo) {
+        grupo.items.push(dist);
+      } else {
+        clusters.push({ items: [dist], px: pt });
+      }
     });
 
-    // Si hay un distribuidor seleccionado específico, abrir su popup y centrar
-    if (distribuidorSeleccionadoId && markersMapRef.current.has(distribuidorSeleccionadoId)) {
-      const selectedMarker = markersMapRef.current.get(distribuidorSeleccionadoId);
-      if (selectedMarker) {
-        selectedMarker.openPopup();
-      }
-    }
-  }, [distribuidores, distribuidorSeleccionadoId, primaryColor]);
+    clusters.forEach((grupo) => {
+      if (grupo.items.length === 1) {
+        const dist = grupo.items[0];
+        const esSeleccionado = dist.publicId === distribuidorSeleccionadoId;
+        const marker = L.marker([dist.latitud, dist.longitud], {
+          icon: crearIconoDistribuidor(dist, esSeleccionado, primaryColor, false),
+          zIndexOffset: esSeleccionado ? 1000 : 100,
+        });
 
-  // 3. Manejo de ubicación buscada (GPS o Geocoding)
+        if (!esSeleccionado) {
+          marker.bindTooltip(
+            `<div style="font-family:inherit;line-height:1.25;">
+              <div style="font-weight:700;color:#0B304D;font-size:11.5px;">${dist.nombreComercial}</div>
+              <div style="color:#64748b;font-size:10px;">${dist.distrito}, ${dist.departamento} · S/ ${(dist.precioDesde || 45).toFixed(2)}</div>
+            </div>`,
+            { direction: "top", offset: [0, -14], opacity: 0.98 }
+          );
+        }
+
+        marker.on("click", () => {
+          onSeleccionarRef.current(dist);
+        });
+
+        marker.addTo(markersLayer);
+      } else {
+        // Centro promedio del cluster
+        const avgLat =
+          grupo.items.reduce((acc, d) => acc + d.latitud, 0) / grupo.items.length;
+        const avgLng =
+          grupo.items.reduce((acc, d) => acc + d.longitud, 0) / grupo.items.length;
+
+        const deptoPrincipal = grupo.items[0].departamento;
+        const clusterMarker = L.marker([avgLat, avgLng], {
+          icon: crearIconoCluster(grupo.items.length, primaryColor),
+          zIndexOffset: 300,
+        });
+
+        clusterMarker.bindTooltip(
+          `<div style="font-family:inherit;line-height:1.25;">
+            <div style="font-weight:700;color:#0B304D;font-size:11.5px;">${grupo.items.length} distribuidores en ${deptoPrincipal}</div>
+            <div style="color:#64748b;font-size:10px;">Haz clic para acercar</div>
+          </div>`,
+          { direction: "top", offset: [0, -20], opacity: 0.98 }
+        );
+
+        clusterMarker.on("click", () => {
+          const bounds = L.latLngBounds(
+            grupo.items.map((d) => [d.latitud, d.longitud] as [number, number])
+          );
+          mapa.flyToBounds(bounds, {
+            padding: [60, 60],
+            maxZoom: 12,
+            duration: 0.85,
+          });
+        });
+
+        clusterMarker.addTo(markersLayer);
+      }
+    });
+  }, [distribuidores, distribuidorSeleccionadoId, primaryColor, zoomActual]);
+
+  // 3. Manejo de ubicación buscada (GPS, ubigeo o distribuidor seleccionado)
   useEffect(() => {
     const mapa = mapInstanceRef.current;
     if (!mapa) return;
@@ -333,38 +475,54 @@ export function MapaNacionalCobertura({
     }
 
     if (ubicacionBuscada) {
-      const marker = L.marker([ubicacionBuscada.lat, ubicacionBuscada.lng], {
-        icon: crearIconoBusqueda(ubicacionBuscada.etiqueta || "Ubicación fijada", primaryColor),
-        zIndexOffset: 1200,
-      }).addTo(mapa);
+      // No duplicar pin de usuario si coincide con el distribuidor activo
+      const esMismoQueDistribuidor =
+        distribuidorSeleccionadoId &&
+        distribuidores.some(
+          (d) =>
+            d.publicId === distribuidorSeleccionadoId &&
+            Math.abs(d.latitud - ubicacionBuscada.lat) < 0.0005 &&
+            Math.abs(d.longitud - ubicacionBuscada.lng) < 0.0005
+        );
 
-      busquedaMarkerRef.current = marker;
-      const zoomDestino = typeof ubicacionBuscada.zoom === "number" ? ubicacionBuscada.zoom : 14;
-      mapa.flyTo([ubicacionBuscada.lat, ubicacionBuscada.lng], zoomDestino, { duration: 1.2 });
+      if (!esMismoQueDistribuidor) {
+        const marker = L.marker([ubicacionBuscada.lat, ubicacionBuscada.lng], {
+          icon: crearIconoBusqueda(ubicacionBuscada.etiqueta || "Ubicación fijada", primaryColor),
+          zIndexOffset: 1200,
+        }).addTo(mapa);
+        busquedaMarkerRef.current = marker;
+      }
+
+      const zoomDestino = typeof ubicacionBuscada.zoom === "number" ? ubicacionBuscada.zoom : 13;
+      mapa.flyTo([ubicacionBuscada.lat, ubicacionBuscada.lng], zoomDestino, { duration: 1.0 });
     }
-  }, [ubicacionBuscada, primaryColor]);
+  }, [ubicacionBuscada, primaryColor, distribuidorSeleccionadoId, distribuidores]);
 
-  // Función para re-encuadrar todo el mapa a nivel nacional
+  // Re-encuadrar todo el mapa a nivel nacional
   const handleVerTodoPeru = () => {
     const mapa = mapInstanceRef.current;
     if (!mapa) return;
-    mapa.flyTo([-9.19, -75.015], 5.8, { duration: 1.2 });
+    mapa.flyTo([-9.19, -75.015], 5.7, { duration: 1.0 });
   };
 
   return (
-    <div className="relative isolate z-0 w-full h-full min-h-[480px]">
-      <div ref={mapContainerRef} className="w-full h-full rounded-2xl overflow-hidden z-0" />
+    <div className="relative isolate z-0 w-full h-full min-h-[420px]">
+      <div ref={mapContainerRef} className="w-full h-full overflow-hidden z-0" />
 
       {/* Botón Flotante para Re-encuadrar todo el Perú */}
-      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-2">
+      <div
+        className={`absolute right-3 z-[400] flex flex-col gap-2 ${
+          desplazarControlesTop ? "top-[62px]" : "top-3"
+        }`}
+      >
         <button
           type="button"
           onClick={handleVerTodoPeru}
-          className="px-3 py-1.5 bg-white/95 hover:bg-white text-slate-900 border border-slate-200 text-xs font-bold rounded-xl shadow-md backdrop-blur-xs transition flex items-center gap-1.5 cursor-pointer hover:border-primary"
+          className="h-8 px-3 bg-white hover:bg-slate-50 text-[#0B304D] border border-slate-200 text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer hover:border-primary"
           title="Ver todo el territorio nacional de Perú"
         >
-          <span className="text-sm">🇵🇪</span>
-          <span>Ver Todo el Perú</span>
+          <Compass className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span>Ver todo el Perú</span>
         </button>
       </div>
     </div>
