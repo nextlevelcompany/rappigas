@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { PedidoRepartidor } from "@/app/(repartidor)/repartidor/pedidos/page";
 import { Compass, Navigation, Phone, MessageCircle, Truck, ShieldCheck, MapPin, Layers } from "lucide-react";
+import { useUIThemeStore } from "@/store/ui-theme.store";
 
 interface MapaRepartidorRutaProps {
   coordenadasGps: { lat: number; lng: number };
@@ -58,9 +59,10 @@ const crearIconoPedido = (
   indice: number,
   esActivo: boolean,
   esEnCamino: boolean,
+  primaryColor: string,
   numeroPedido?: string
 ) => {
-  const bg = esEnCamino ? "#16a34a" : esActivo ? "#ea580c" : "#2563eb";
+  const bg = esEnCamino ? "#16a34a" : esActivo ? primaryColor : "#2563eb";
   const etiqueta = numeroPedido ? numeroPedido.replace("PG-2026-", "#").replace("PG-", "#") : `#${indice + 1}`;
 
   return L.divIcon({
@@ -128,6 +130,7 @@ export function MapaRepartidorRuta({
   const choferMarkerRef = useRef<L.Marker | null>(null);
   const pedidosLayerRef = useRef<L.LayerGroup | null>(null);
   const rutaPolylineRef = useRef<L.Polyline | null>(null);
+  const primaryColor = useUIThemeStore((state) => state.primaryColor) || "#14A3A8";
 
   // Inicialización del Mapa Leaflet
   useEffect(() => {
@@ -207,7 +210,7 @@ export function MapaRepartidorRuta({
 
       const esEnCamino = pedido.estado === "EN_CAMINO";
       const esSeleccionado = pedido.publicId === pedidoSeleccionadoId;
-      const icono = crearIconoPedido(idx, esSeleccionado, esEnCamino, pedido.numeroPedido);
+      const icono = crearIconoPedido(idx, esSeleccionado, esEnCamino, primaryColor, pedido.numeroPedido);
 
       const marker = L.marker([pedido.latitud, pedido.longitud], { icon: icono });
 
@@ -323,7 +326,7 @@ export function MapaRepartidorRuta({
     // Trazo de línea de ruta conectando la moto con las entregas
     if (puntosRuta.length > 1) {
       rutaPolylineRef.current = L.polyline(puntosRuta, {
-        color: "#ea580c",
+        color: primaryColor,
         weight: 3,
         dashArray: "6, 8",
         opacity: 0.85,
@@ -334,7 +337,7 @@ export function MapaRepartidorRuta({
     if (pedidos.length > 0) {
       mapa.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
     }
-  }, [pedidos, coordenadasGps, pedidoSeleccionadoId]);
+  }, [pedidos, coordenadasGps, pedidoSeleccionadoId, primaryColor]);
 
   // Centrar en GPS
   const handleCentrarGps = () => {
@@ -355,7 +358,7 @@ export function MapaRepartidorRuta({
   };
 
   return (
-    <div className="relative rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+    <div className="relative isolate z-0 rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
       {/* Contenedor del Mapa Leaflet */}
       <div ref={mapContainerRef} style={{ width: "100%", height: altura }} />
 
@@ -377,7 +380,7 @@ export function MapaRepartidorRuta({
           className="p-2 rounded-xl bg-white/95 backdrop-blur-xs hover:bg-white text-slate-700 shadow-md border border-slate-200 transition cursor-pointer flex items-center gap-1.5 text-[11px] font-bold"
           title="Encuadrar todas las entregas"
         >
-          <Navigation className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+          <Navigation className="w-3.5 h-3.5 text-primary shrink-0" />
           <span>Ver Ruta</span>
         </button>
       </div>
@@ -389,7 +392,7 @@ export function MapaRepartidorRuta({
           <span>Mi Moto (GPS)</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-orange-500 inline-block" />
+          <span className="w-2 h-2 rounded-full bg-primary inline-block" />
           <span>Por Salir</span>
         </div>
         <div className="flex items-center gap-1">

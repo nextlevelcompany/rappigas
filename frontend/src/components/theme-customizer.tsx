@@ -26,14 +26,14 @@ import {
 } from "lucide-react"
 
 const SWATCHES = [
+  { hex: "#14a3a8", nombre: "Turquesa RappiGas" },
+  { hex: "#0b304d", nombre: "Azul Petróleo" },
   { hex: "#ea580c", nombre: "Naranja" },
   { hex: "#2563eb", nombre: "Azul" },
   { hex: "#059669", nombre: "Verde" },
   { hex: "#7c3aed", nombre: "Violeta" },
   { hex: "#dc2626", nombre: "Rojo" },
   { hex: "#d97706", nombre: "Ámbar" },
-  { hex: "#0891b2", nombre: "Turquesa" },
-  { hex: "#db2777", nombre: "Rosa" },
   { hex: "#4f46e5", nombre: "Índigo" },
   { hex: "#18181b", nombre: "Grafito" },
 ]
@@ -188,7 +188,7 @@ export default function ThemeCustomizer() {
           <div className="pt-1 flex items-center gap-2">
             <input
               type="color"
-              value={primaryColor || "#ea580c"}
+              value={primaryColor || "#14a3a8"}
               onChange={(e) => setPrimaryColor(e.target.value)}
               className="w-8 h-8 rounded-lg cursor-pointer border border-border bg-transparent p-0.5 shrink-0"
               title="Seleccionar color personalizado libre"

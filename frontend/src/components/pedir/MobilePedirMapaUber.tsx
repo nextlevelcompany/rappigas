@@ -145,7 +145,7 @@ export function MobilePedirMapaUber({
       : direccionTexto || "Elegir dirección";
 
   return (
-    <div className="lg:hidden relative w-full h-svh overflow-hidden bg-[#f2f3f5] flex flex-col font-sans">
+    <div className="lg:hidden relative isolate z-0 w-full h-svh overflow-hidden bg-[#f2f3f5] flex flex-col font-sans">
       {/* ================================================================= */}
       {/* MAPA FULLSCREEN INTERACTIVO (PARTE SUPERIOR)                      */}
       {/* ================================================================= */}
@@ -159,6 +159,8 @@ export function MobilePedirMapaUber({
           onSeleccionarDistribuidora={onSeleccionarDistribuidora}
           onCambiarUbicacionCliente={onCambiarCoordenadas}
           permitirMoverCliente={true}
+          estiloMapa="plomo"
+          desplazarControlesTop={true}
         />
 
         {/* Controles flotantes estilo Uber Eats sobre el mapa */}
@@ -176,7 +178,7 @@ export function MobilePedirMapaUber({
             onClick={() => setModalDireccionAbierto(true)}
             className="pointer-events-auto flex-1 min-w-0 h-10 px-3.5 rounded-full bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.14)] flex items-center gap-2 text-left active:scale-[0.99] transition cursor-pointer"
           >
-            <MapPin className="size-4 text-orange-600 shrink-0" />
+            <MapPin className="size-4 text-primary shrink-0" />
             <span className="text-[13px] font-semibold truncate">
               {direccionCorta}
             </span>
@@ -190,7 +192,7 @@ export function MobilePedirMapaUber({
             className="pointer-events-auto size-10 rounded-full bg-white text-black shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center shrink-0 active:scale-95 transition cursor-pointer disabled:opacity-60"
           >
             <Navigation
-              className={`size-4 ${obteniendoGps ? "animate-spin text-orange-600" : ""}`}
+              className={`size-4 text-primary ${obteniendoGps ? "animate-spin" : ""}`}
               strokeWidth={2.2}
             />
           </button>
@@ -264,7 +266,7 @@ export function MobilePedirMapaUber({
                 onClick={() => onSeleccionarZona(zona)}
                 className={`h-8 px-3 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   activa
-                    ? "bg-black text-white"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-[#f2f2f2] text-neutral-800 hover:bg-[#e5e5e5]"
                 }`}
               >
@@ -296,19 +298,19 @@ export function MobilePedirMapaUber({
                 Osinergmin formal
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Clock className="size-3.5 text-orange-600" />
+                <Clock className="size-3.5 text-primary" />
                 Entrega 25-35 min
               </span>
             </div>
           </div>
         )}
 
-        {/* CTA principal negro estilo Uber Eats */}
+        {/* CTA principal */}
         <button
           type="button"
           onClick={onConfirmar}
           disabled={cargandoDistribuidores || !direccionTexto.trim()}
-          className="w-full h-[48px] px-4 rounded-[10px] bg-black hover:bg-neutral-900 disabled:opacity-50 text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
+          className="w-full h-[48px] px-4 rounded-[10px] bg-primary hover:opacity-90 disabled:opacity-50 text-primary-foreground text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
         >
           {cargandoDistribuidores ? (
             <>

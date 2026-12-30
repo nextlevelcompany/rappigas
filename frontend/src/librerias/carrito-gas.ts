@@ -140,8 +140,10 @@ export interface DireccionClienteGuardada {
   tipoIcono: "casa" | "trabajo" | "departamento" | "familiar" | "otro";
   direccionExacta: string;
   distrito: string;
+  provincia?: string;
   ciudad: string;
   departamento: string;
+  codigoUbigeo?: string;
   referencia: string;
   latitud: number;
   longitud: number;
@@ -228,6 +230,19 @@ export function agregarDireccionCliente(
 
   const resultado = [creada, ...listaAjustada];
   guardarMisDirecciones(resultado, userId);
+  if (creada.esPredeterminada) {
+    guardarDireccionGas({
+      direccionExacta: creada.direccionExacta,
+      distrito: creada.distrito,
+      ciudad: creada.ciudad,
+      departamento: creada.departamento,
+      referencia: creada.referencia || "",
+      latitud: creada.latitud,
+      longitud: creada.longitud,
+      telefono: creada.telefono || "",
+      notas: `Entrega a ${creada.etiqueta}`,
+    });
+  }
   return creada;
 }
 
@@ -238,10 +253,12 @@ export function actualizarDireccionCliente(
 ): boolean {
   const lista = obtenerMisDirecciones(userId);
   let encontrada = false;
+  let actualizada: DireccionClienteGuardada | null = null;
   const resultado = lista.map((d) => {
     if (d.id === id) {
       encontrada = true;
-      return { ...d, ...cambios };
+      actualizada = { ...d, ...cambios };
+      return actualizada;
     }
     if (cambios.esPredeterminada) {
       return { ...d, esPredeterminada: false };
@@ -251,6 +268,20 @@ export function actualizarDireccionCliente(
 
   if (encontrada) {
     guardarMisDirecciones(resultado, userId);
+    if (actualizada && (actualizada as DireccionClienteGuardada).esPredeterminada) {
+      const d = actualizada as DireccionClienteGuardada;
+      guardarDireccionGas({
+        direccionExacta: d.direccionExacta,
+        distrito: d.distrito,
+        ciudad: d.ciudad,
+        departamento: d.departamento,
+        referencia: d.referencia || "",
+        latitud: d.latitud,
+        longitud: d.longitud,
+        telefono: d.telefono || "",
+        notas: `Entrega a ${d.etiqueta}`,
+      });
+    }
     return true;
   }
   return false;
@@ -275,7 +306,21 @@ export function establecerDireccionPredeterminada(id: string, userId?: string): 
     ...d,
     esPredeterminada: d.id === id,
   }));
+  const seleccionada = resultado.find((d) => d.id === id);
   guardarMisDirecciones(resultado, userId);
+  if (seleccionada) {
+    guardarDireccionGas({
+      direccionExacta: seleccionada.direccionExacta,
+      distrito: seleccionada.distrito,
+      ciudad: seleccionada.ciudad,
+      departamento: seleccionada.departamento,
+      referencia: seleccionada.referencia || "",
+      latitud: seleccionada.latitud,
+      longitud: seleccionada.longitud,
+      telefono: seleccionada.telefono || "",
+      notas: `Entrega a ${seleccionada.etiqueta}`,
+    });
+  }
   return true;
 }
 

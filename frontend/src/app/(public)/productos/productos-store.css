@@ -2,8 +2,8 @@
 .rg-store-page {
   --rg-s-navy: #000365;
   --rg-s-blue: #000480;
-  --rg-s-orange: #FF5722;
-  --rg-s-orange-dark: #E64A19;
+  --rg-s-orange: var(--primary, #14A3A8);
+  --rg-s-orange-dark: var(--primary, #0F7F84);
   --rg-s-line: #E6EAF2;
   --rg-s-soft: #F6F8FC;
   --rg-s-muted: #5A6780;
@@ -11,6 +11,11 @@
   background: linear-gradient(180deg, #F6F8FC 0%, #FFFFFF 280px, #F8FAFC 100%);
   min-height: calc(100vh - 96px);
   font-family: 'Inter', var(--font-inter), system-ui, sans-serif;
+}
+@media (max-width: 1023px) {
+  .rg-store-page {
+    min-height: 0;
+  }
 }
 
 /* Full-width dark typographic store banner (no photo, menu-sized button) */
@@ -312,7 +317,7 @@
 }
 .rg-store-page .catalogo-product-card:hover {
   transform: translateY(-5px) !important;
-  border-color: rgba(255, 87, 34, 0.45) !important;
+  border-color: color-mix(in srgb, var(--primary, #14A3A8) 45%, transparent) !important;
   box-shadow: 0 22px 44px rgba(0, 4, 128, 0.1) !important;
 }
 .rg-store-page .catalogo-product-card .card-title {
@@ -352,6 +357,6 @@
 }
 .rg-store-page select:focus,
 .rg-store-page input[type="text"]:focus {
-  border-color: var(--rg-s-orange);
-  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.12);
+  border-color: var(--primary, #14A3A8);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #14A3A8) 15%, transparent);
 }

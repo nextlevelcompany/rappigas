@@ -18,7 +18,9 @@ import {
   HomeAlt,
   MessageCircleQuestionMark,
 } from "@boxicons/react";
-import { Truck, ShoppingBag, Navigation, ChartBar, Building, CreditCard, ClipboardList, HelpCircle, Palette, Settings, ShieldCheck, Tag, Package, PackageCheck, Boxes, LayoutDashboard, Gift, LifeBuoy, User, MapPin } from "lucide-react";
+import { Truck, ShoppingBag, Navigation, ChartBar, Building, CreditCard, ClipboardList, HelpCircle, Palette, Settings, ShieldCheck, Tag, Package, PackageCheck, Boxes, LayoutDashboard, Gift, LifeBuoy, User, MapPin, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "next-themes";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useUIThemeStore } from "@/store/ui-theme.store";
 import { BrandLogo } from "@/components/brand-logo";
@@ -375,9 +377,37 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 export function AppSidebar({ onHoverChange, ...props }: AppSidebarProps) {
   const pathname = usePathname();
   const { usuario } = useAuthStore();
-  const { customLogoSidebarAlign, customLogoSidebarOffset, customFaviconUrl, customLogoUrl } = useUIThemeStore();
-  const { state } = useSidebar();
+  const { resolvedTheme, setTheme: setNextTheme } = useTheme();
+  const {
+    theme: customTheme,
+    sidebarStyle,
+    setSidebarStyle,
+    customLogoSidebarAlign,
+    customLogoSidebarOffset,
+    customFaviconUrl,
+    customLogoUrl,
+  } = useUIThemeStore();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const faviconActivo = customFaviconUrl || customLogoUrl || "/api/favicon";
+
+  const esMenuOscuro =
+    resolvedTheme === "dark" ||
+    customTheme === "semi-dark" ||
+    customTheme === "dark-blue" ||
+    customTheme === "gaussian-black" ||
+    (isMobile && sidebarStyle === "dark");
+
+  const handleAlternarTemaMenu = () => {
+    if (esMenuOscuro) {
+      if (sidebarStyle === "dark") {
+        setSidebarStyle("default");
+      } else {
+        setNextTheme("light");
+      }
+    } else {
+      setSidebarStyle("dark");
+    }
+  };
 
   const rolDetectado = pathname?.startsWith("/admin")
     ? "ADMIN"
@@ -455,55 +485,143 @@ export function AppSidebar({ onHoverChange, ...props }: AppSidebarProps) {
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
     >
-      <Sidebar collapsible="icon" {...props} className="shadow-lg z-50 overflow-hidden app-sidebar-scoped">
-        {/* Cabecera del Sidebar con Marca RappiGas y Favicon al colapsar */}
-        <SidebarHeader className="h-16 justify-center px-3 border-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
-          <a
-            href={rutaLogo}
-            className="flex items-center w-full h-full transition-all duration-150 group-data-[collapsible=icon]:justify-center"
-            title="Ir al inicio"
-          >
-            {/* Modo Expandido: Logotipo Completo */}
-            <div
-              className={`group-data-[collapsible=icon]:hidden flex items-center w-full ${alignClass}`}
-              style={{
-                paddingLeft: customLogoSidebarAlign === "left" && state !== "collapsed" ? `${customLogoSidebarOffset ?? 8}px` : undefined,
-                paddingRight: customLogoSidebarAlign === "right" && state !== "collapsed" ? `${customLogoSidebarOffset ?? 8}px` : undefined,
-              }}
-            >
-              <BrandLogo size="md" showText={true} className="shrink-0" />
-            </div>
+      <Sidebar
+        collapsible="icon"
+        {...props}
+        className={cn(
+          "shadow-lg overflow-hidden app-sidebar-scoped transition-colors duration-200",
+          !isMobile && "z-50",
+          esMenuOscuro
+            ? "!bg-[#11151d] !text-slate-100 !border-white/[0.08] [&_[data-sidebar=sidebar]]:!bg-[#11151d] [&_[data-sidebar=sidebar]]:!text-slate-100"
+            : isMobile
+            ? "!bg-white !text-slate-800 !border-slate-200"
+            : ""
+        )}
+      >
+        {/* Cabecera del Sidebar con Marca RappiGas, controles móviles y Favicon al colapsar */}
+        <SidebarHeader
+          className={cn(
+            "justify-center px-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center shrink-0",
+            isMobile
+              ? esMenuOscuro
+                ? "h-14 px-3 border-b border-white/[0.08]"
+                : "h-14 px-3 border-b border-slate-200/80"
+              : esMenuOscuro
+              ? "h-16 border-b border-white/[0.06]"
+              : "h-16 border-0"
+          )}
+        >
+          {isMobile ? (
+            <div className="flex items-center justify-between gap-2 w-full">
+              <a
+                href={rutaLogo}
+                onClick={() => setOpenMobile(false)}
+                className="flex items-center gap-2 min-w-0"
+                title="Ir al inicio"
+              >
+                <div
+                  className={cn(
+                    "flex items-center rounded-lg transition-colors",
+                    esMenuOscuro ? "bg-white/95 px-2 py-1 shadow-xs" : ""
+                  )}
+                >
+                  <BrandLogo size="sm" showText={true} className="shrink-0" />
+                </div>
+              </a>
 
-            {/* Modo Colapsado: Favicon o Logo Isotipo centrado */}
-            <div className="hidden group-data-[collapsible=icon]:!flex items-center justify-center w-full h-full">
-              <div className="w-10 h-10 rounded-xl bg-card border border-border/80 flex items-center justify-center p-1.5 shadow-xs hover:border-primary/50 transition-all overflow-hidden shrink-0">
-                <img
-                  src={faviconActivo}
-                  alt="Favicon RappiGas"
-                  className="w-7 h-7 object-contain rounded-xs"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (customLogoUrl && img.src !== customLogoUrl) {
-                      img.src = customLogoUrl;
-                    } else if (!img.src.includes("/favicon.ico")) {
-                      img.src = "/favicon.ico";
-                    }
-                  }}
-                />
+              <div className="flex items-center gap-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleAlternarTemaMenu}
+                  title={esMenuOscuro ? "Cambiar menú a versión clara" : "Cambiar menú a versión oscura"}
+                  aria-label={esMenuOscuro ? "Cambiar menú a versión clara" : "Cambiar menú a versión oscura"}
+                  className={cn(
+                    "size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
+                    esMenuOscuro
+                      ? "text-slate-300 hover:text-white hover:bg-white/[0.08]"
+                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  )}
+                >
+                  {esMenuOscuro ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpenMobile(false)}
+                  title="Cerrar menú"
+                  aria-label="Cerrar menú"
+                  className={cn(
+                    "size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
+                    esMenuOscuro
+                      ? "text-slate-300 hover:text-white hover:bg-white/[0.08]"
+                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  )}
+                >
+                  <X className="size-4.5" />
+                </button>
               </div>
             </div>
-          </a>
+          ) : (
+            <a
+              href={rutaLogo}
+              className="flex items-center w-full h-full transition-all duration-150 group-data-[collapsible=icon]:justify-center"
+              title="Ir al inicio"
+            >
+              {/* Modo Expandido: Logotipo Completo */}
+              <div
+                className={`group-data-[collapsible=icon]:hidden flex items-center w-full ${alignClass}`}
+                style={{
+                  paddingLeft: customLogoSidebarAlign === "left" && state !== "collapsed" ? `${customLogoSidebarOffset ?? 8}px` : undefined,
+                  paddingRight: customLogoSidebarAlign === "right" && state !== "collapsed" ? `${customLogoSidebarOffset ?? 8}px` : undefined,
+                }}
+              >
+                <div
+                  className={cn(
+                    "flex items-center rounded-xl transition-colors",
+                    esMenuOscuro ? "bg-white/95 px-2.5 py-1 shadow-xs" : ""
+                  )}
+                >
+                  <BrandLogo size="md" showText={true} className="shrink-0" />
+                </div>
+              </div>
+
+              {/* Modo Colapsado: Favicon o Logo Isotipo centrado */}
+              <div className="hidden group-data-[collapsible=icon]:!flex items-center justify-center w-full h-full">
+                <div className="w-10 h-10 rounded-xl bg-card border border-border/80 flex items-center justify-center p-1.5 shadow-xs hover:border-primary/50 transition-all overflow-hidden shrink-0">
+                  <img
+                    src={faviconActivo}
+                    alt="Favicon RappiGas"
+                    className="w-7 h-7 object-contain rounded-xs"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (customLogoUrl && img.src !== customLogoUrl) {
+                        img.src = customLogoUrl;
+                      } else if (!img.src.includes("/favicon.ico")) {
+                        img.src = "/favicon.ico";
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </a>
+          )}
         </SidebarHeader>
 
         {/* Menú de Navegación Filtrado */}
         <SidebarContent className="overflow-hidden">
           <ScrollArea className="h-full">
-            <div className="flex min-h-full flex-col">
-              <NavMain items={itemsNavegacion} />
+            <div className={cn("flex min-h-full flex-col", isMobile ? "px-2.5 py-3" : "px-1.5 py-2")}>
+              <NavMain items={itemsNavegacion} isDarkMenu={esMenuOscuro} />
 
               <NavSecondary
                 items={navSecondaryFiltrado}
-                className="mt-auto px-3 pb-3"
+                isDarkMenu={esMenuOscuro}
+                className={cn(
+                  "mt-auto pt-3",
+                  isMobile ? "px-1 pb-4" : "px-2 pb-3",
+                  esMenuOscuro
+                    ? "border-t border-white/[0.07]"
+                    : "border-t border-slate-200/75"
+                )}
               />
             </div>
           </ScrollArea>

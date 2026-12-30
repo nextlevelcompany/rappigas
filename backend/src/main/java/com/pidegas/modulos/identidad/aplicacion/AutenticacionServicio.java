@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class AutenticacionServicio {
@@ -287,5 +288,68 @@ public class AutenticacionServicio {
                         u.getCreatedAt()
                 ))
                 .toList();
+    }
+
+    /**
+     * Permite al Super Administrador iniciar una sesión operativa acotada como cualquier distribuidora
+     * para supervisar sus pedidos, confirmarlos, despacharlos y ver exactamente su panel.
+     */
+    @Transactional(readOnly = true)
+    public RespuestaAutenticacionDto accederComoEmpresa(UUID empresaPublicId, String emailAdmin) {
+        Usuario admin = usuarioRepositorio.findByEmail(emailAdmin)
+                .orElseThrow(() -> new IllegalArgumentException("Administrador no encontrado."));
+
+        if (admin.getRol() != RolUsuario.ADMIN || admin.getEstado() != EstadoUsuario.ACTIVO) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Solo un Super Administrador activo puede acceder como distribuidora."
+            );
+        }
+
+        Empresa empresa = empresaRepositorio.findByPublicId(empresaPublicId)
+                .orElseThrow(() -> new IllegalArgumentException("Distribuidora no encontrada."));
+
+        Usuario usuarioEmpresa = empresa.getUsuarioAdminId() != null
+                ? usuarioRepositorio.findById(empresa.getUsuarioAdminId()).orElse(null)
+                : null;
+
+        Long idToken = usuarioEmpresa != null ? usuarioEmpresa.getId() : admin.getId();
+        UUID publicIdToken = usuarioEmpresa != null ? usuarioEmpresa.getPublicId() : admin.getPublicId();
+        String emailToken = usuarioEmpresa != null ? usuarioEmpresa.getEmail() : empresa.getEmailContacto();
+        String nombresToken = empresa.getNombreComercial();
+        String apellidosToken = usuarioEmpresa != null
+                ? (usuarioEmpresa.getNombres() + " " + usuarioEmpresa.getApellidos()).trim()
+                : "Distribuidora";
+
+        String accessToken = jwtServicio.generarAccessToken(
+                idToken,
+                publicIdToken,
+                emailToken,
+                RolUsuario.EMPRESA.name(),
+                empresa.getId()
+        );
+
+        String refreshToken = jwtServicio.generarRefreshToken(emailToken);
+
+        auditoriaServicio.registrarEvento(
+                admin.getId(),
+                empresa.getId(),
+                TipoEventoAuditoria.INICIO_SESION_EXITOSO,
+                "Supervisión Admin (" + admin.getEmail() + ") ingresó como distribuidora: " + empresa.getNombreComercial(),
+                null,
+                null,
+                null
+        );
+
+        return new RespuestaAutenticacionDto(
+                accessToken,
+                refreshToken,
+                "Bearer",
+                publicIdToken,
+                emailToken,
+                nombresToken,
+                apellidosToken,
+                RolUsuario.EMPRESA.name(),
+                empresa.getId()
+        );
     }
 }

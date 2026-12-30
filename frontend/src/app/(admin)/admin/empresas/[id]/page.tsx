@@ -13,6 +13,7 @@ import {
   EstadoEmpresa,
 } from "@/librerias/api/empresas.api";
 import { DashboardEmpresaDto } from "@/librerias/api/analytics.api";
+import { useAuthStore } from "@/store/auth-store";
 import {
   ArrowLeft,
   Building2,
@@ -84,8 +85,10 @@ interface Props {
 
 export default function DetalleEmpresaAdminPage({ params }: Props) {
   const router = useRouter();
+  const { iniciarSupervisionEmpresa } = useAuthStore();
   const resolvedParams = use(params);
   const publicId = resolvedParams.id;
+  const [accediendoPanel, setAccediendoPanel] = useState(false);
 
   const [empresa, setEmpresa] = useState<EmpresaDetalle | null>(null);
   const [metricas, setMetricas] = useState<DashboardEmpresaDto | null>(null);
@@ -461,6 +464,34 @@ export default function DetalleEmpresaAdminPage({ params }: Props) {
 
         {/* Acciones Administrativas Super Admin */}
         <div className="flex items-center gap-1.5 flex-wrap">
+          <Button
+            size="sm"
+            onClick={async () => {
+              try {
+                setAccediendoPanel(true);
+                const sesion = await empresasApi.accederComoEmpresaAdmin(empresa.publicId);
+                iniciarSupervisionEmpresa(sesion, {
+                  publicId: empresa.publicId,
+                  nombreComercial: empresa.nombreComercial,
+                  ruc: empresa.ruc,
+                });
+                window.location.href = "/empresa/pedidos";
+              } catch (err: any) {
+                setMensaje({
+                  tipo: "error",
+                  texto: err.message || "No se pudo ingresar como distribuidora.",
+                });
+              } finally {
+                setAccediendoPanel(false);
+              }
+            }}
+            disabled={accediendoPanel}
+            className="h-7 px-3 text-xs bg-primary hover:opacity-90 text-primary-foreground gap-1.5 font-bold shadow-2xs cursor-pointer"
+          >
+            <Truck className="w-3.5 h-3.5" />
+            <span>{accediendoPanel ? "Ingresando..." : "Entrar y Ver Pedidos"}</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"

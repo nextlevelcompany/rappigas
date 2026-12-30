@@ -8,6 +8,7 @@ import {
   calcularDistanciaKm,
   obtenerCoordenadasDistribuidora,
 } from "@/librerias/geo-utils";
+import { useUIThemeStore } from "@/store/ui-theme.store";
 
 export { calcularDistanciaKm, obtenerCoordenadasDistribuidora };
 
@@ -58,6 +59,7 @@ const crearIconoCliente = () => {
 const crearIconoDistribuidora = (
   esDirecta: boolean,
   esSeleccionada: boolean,
+  primaryColor: string,
   nombreComercial?: string
 ) => {
   let bg = "#475569";
@@ -65,18 +67,18 @@ const crearIconoDistribuidora = (
   let ringStyle = "";
 
   if (esDirecta) {
-    bg = "#ea580c";
+    bg = primaryColor;
     iconEmoji = "🔥";
   }
 
   if (esSeleccionada) {
-    bg = "#dc2626";
+    bg = primaryColor;
     iconEmoji = "🔥";
     ringStyle =
-      "box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35); transform: rotate(-45deg) scale(1.18);";
+      `box-shadow: 0 0 0 4px color-mix(in srgb, ${primaryColor} 40%, transparent), 0 6px 16px rgba(0, 0, 0, 0.35); transform: rotate(-45deg) scale(1.18);`;
   } else {
     ringStyle = `box-shadow: 0 3px 10px ${
-      esDirecta ? "rgba(234, 88, 12, 0.45)" : "rgba(71, 85, 105, 0.4)"
+      esDirecta ? `color-mix(in srgb, ${primaryColor} 45%, transparent)` : "rgba(71, 85, 105, 0.4)"
     }; transform: rotate(-45deg);`;
   }
 
@@ -108,7 +110,7 @@ const crearIconoDistribuidora = (
         </div>
         <div style="
           margin-top: 1px;
-          background: ${esSeleccionada ? "#ea580c" : "#0f172a"};
+          background: ${esSeleccionada ? primaryColor : "#0f172a"};
           color: #ffffff;
           font-size: 9.5px;
           font-weight: 800;
@@ -116,7 +118,7 @@ const crearIconoDistribuidora = (
           border-radius: 9999px;
           white-space: nowrap;
           box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-          border: 1.5px solid ${esSeleccionada ? "#fed7aa" : "#ffffff"};
+          border: 1.5px solid #ffffff;
           max-width: 145px;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -151,6 +153,7 @@ export function MapaCoberturaDistribuidores({
   const circleClienteRef = useRef<L.Circle | null>(null);
   const distLayerRef = useRef<L.LayerGroup | null>(null);
   const [arrastrandoCliente, setArrastrandoCliente] = useState(false);
+  const primaryColor = useUIThemeStore((state) => state.primaryColor) || "#14A3A8";
 
   // Mantener referencias actualizadas de callbacks para evitar re-crear el mapa
   const onCambiarUbicacionClienteRef = useRef(onCambiarUbicacionCliente);
@@ -203,12 +206,16 @@ export function MapaCoberturaDistribuidores({
     const distLayer = L.layerGroup().addTo(mapa);
     distLayerRef.current = distLayer;
 
-    // Círculo de cobertura del cliente
+    // Círculo de cobertura del cliente (siempre sincronizado con el color primario del sistema)
+    const colorInicial =
+      primaryColor ||
+      getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() ||
+      "#14A3A8";
     const circle = L.circle([latCliente, lngCliente], {
       radius: 2600,
-      color: estiloMapa === "plomo" ? (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#14A3A8") : "#ea580c",
-      fillColor: estiloMapa === "plomo" ? (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#14A3A8") : "#ea580c",
-      fillOpacity: estiloMapa === "plomo" ? 0.08 : 0.06,
+      color: colorInicial,
+      fillColor: colorInicial,
+      fillOpacity: 0.08,
       weight: 1.5,
       dashArray: "4, 6",
     }).addTo(mapa);
@@ -225,7 +232,7 @@ export function MapaCoberturaDistribuidores({
       `<div style="font-family: inherit; font-size: 11px; line-height: 1.4;">
         <b style="color: #03246b;">Tu Punto de Entrega</b><br/>
         <span>${direccionCliente || "Ubicación fijada"}</span>
-        <br/><span style="color: #ea580c; font-size: 10px;">Puedes arrastrar el pin o hacer clic en el mapa para ajustar tu puerta.</span>
+        <br/><span style="color: ${colorInicial}; font-size: 10px;">Puedes arrastrar el pin o hacer clic en el mapa para ajustar tu puerta.</span>
       </div>`
     );
 
@@ -317,11 +324,31 @@ export function MapaCoberturaDistribuidores({
         `<div style="font-family: inherit; font-size: 11px; line-height: 1.4;">
           <b style="color: #03246b;">Tu Punto de Entrega</b><br/>
           <span>${direccionCliente}</span>
-          <br/><span style="color: #ea580c; font-size: 10px;">Arrastra este pin o haz clic en el mapa para ajustar tu puerta.</span>
+          <br/><span style="color: ${primaryColor}; font-size: 10px;">Arrastra este pin o haz clic en el mapa para ajustar tu puerta.</span>
         </div>`
       );
     }
-  }, [latCliente, lngCliente, direccionCliente]);
+  }, [latCliente, lngCliente, direccionCliente, primaryColor]);
+
+  // 2b. Actualizar dinámicamente el color del círculo y estilo de tiles cuando cambie el tema
+  useEffect(() => {
+    if (circleClienteRef.current) {
+      circleClienteRef.current.setStyle({
+        color: primaryColor,
+        fillColor: primaryColor,
+        fillOpacity: 0.08,
+      });
+    }
+    if (mapInstanceRef.current) {
+      const tilePane = mapInstanceRef.current.getPane("tilePane");
+      if (tilePane) {
+        tilePane.style.filter =
+          estiloMapa === "plomo"
+            ? "grayscale(100%) brightness(1.05) contrast(0.88) opacity(0.9)"
+            : "";
+      }
+    }
+  }, [primaryColor, estiloMapa]);
 
   // 3. Efecto para actualizar los marcadores de distribuidores SIN tocar el mapa
   useEffect(() => {
@@ -348,7 +375,7 @@ export function MapaCoberturaDistribuidores({
       const esSeleccionada = dist.publicId === distribuidoraSeleccionadaId;
 
       const markerEmp = L.marker([latEmp, lngEmp], {
-        icon: crearIconoDistribuidora(esDirecta, esSeleccionada, dist.nombreComercial),
+        icon: crearIconoDistribuidora(esDirecta, esSeleccionada, primaryColor, dist.nombreComercial),
         zIndexOffset: esSeleccionada ? 1200 : esDirecta ? 600 : 200,
       });
 
@@ -364,7 +391,7 @@ export function MapaCoberturaDistribuidores({
         <div style="font-family: inherit; font-size: 11px; line-height: 1.35; min-width: 220px; padding: 3px;">
           <div style="margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
             ${etiquetaZona}
-            ${esSeleccionada ? `<span style="background: #ea580c; color: #ffffff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 9999px;">✓ ASIGNADA</span>` : ""}
+            ${esSeleccionada ? `<span style="background: ${primaryColor}; color: #ffffff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 9999px;">✓ ASIGNADA</span>` : ""}
           </div>
           <b style="color: #03246b; font-size: 13px; display: block; font-weight: 900; line-height: 1.2;">
             ${dist.nombreComercial}
@@ -376,13 +403,13 @@ export function MapaCoberturaDistribuidores({
             📍 ${dist.direccionFiscal ? dist.direccionFiscal.split("[GPS:")[0].trim() : "Local Autorizado"}
           </div>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 4px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 10px;">
-            <span style="color: #ea580c; font-weight: 800;">📍 Distancia: ${distKm} km</span>
+            <span style="color: ${primaryColor}; font-weight: 800;">📍 Distancia: ${distKm} km</span>
             <span style="color: #16a34a; font-weight: 800;">⏱️ ${tiempoMin}-${tiempoMax} min</span>
           </div>
           <button id="btn-sel-${dist.publicId}" style="
             margin-top: 8px;
             width: 100%;
-            background: ${esSeleccionada ? "#16a34a" : "#ea580c"};
+            background: ${esSeleccionada ? "#16a34a" : primaryColor};
             color: #ffffff;
             border: none;
             padding: 7px 10px;
@@ -415,7 +442,7 @@ export function MapaCoberturaDistribuidores({
 
       distLayerRef.current?.addLayer(markerEmp);
     });
-  }, [distribuidoras, distribuidoraSeleccionadaId, latCliente, lngCliente]);
+  }, [distribuidoras, distribuidoraSeleccionadaId, latCliente, lngCliente, primaryColor]);
 
   // Función para re-centrar en el cliente preservando o ajustando el zoom
   const handleCentrarCliente = () => {
@@ -446,7 +473,7 @@ export function MapaCoberturaDistribuidores({
   const totalLejanas = distribuidoras.length - totalDirectas;
 
   return (
-    <div className="relative w-full h-full min-h-[220px] rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 shadow-inner">
+    <div className="relative isolate z-0 w-full h-full min-h-[220px] rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 shadow-inner">
       <div ref={mapContainerRef} className="w-full h-full min-h-[220px] z-0" />
 
       {/* Aviso instantáneo mientras el usuario arrastra la casita */}
@@ -457,7 +484,7 @@ export function MapaCoberturaDistribuidores({
             desplazarControlesTop ? "top-[64px]" : "top-3"
           } z-[470] px-3.5 py-1.5 rounded-full bg-[#03246b] text-white text-[11px] font-bold shadow-[0_6px_20px_rgba(3,36,107,0.35)] border border-white/25 inline-flex items-center gap-2 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150`}
         >
-          <span className="size-2 rounded-full bg-[#FF5722] animate-ping shrink-0" />
+          <span className="size-2 rounded-full bg-primary animate-ping shrink-0" />
           <span>Suelta para actualizar tu dirección</span>
         </div>
       )}
@@ -479,11 +506,7 @@ export function MapaCoberturaDistribuidores({
         <button
           type="button"
           onClick={handleVerTodosDistribuidores}
-          className={`px-2.5 py-1 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition cursor-pointer ${
-            estiloMapa === "plomo"
-              ? "bg-primary hover:opacity-90 text-primary-foreground"
-              : "bg-orange-600 hover:bg-orange-700"
-          }`}
+          className="px-2.5 py-1 bg-primary hover:opacity-90 text-primary-foreground rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition cursor-pointer"
           title="Ver todos los distribuidores en el mapa"
         >
           <span>🗺️ Ver Todos ({distribuidoras.length})</span>
@@ -499,8 +522,8 @@ export function MapaCoberturaDistribuidores({
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-orange-600 border border-white inline-block"></span>
-          <span className="font-bold text-orange-700 dark:text-orange-400">
+          <span className="w-2.5 h-2.5 rounded-full bg-primary border border-white inline-block"></span>
+          <span className="font-bold text-primary">
             Directa ({totalDirectas})
           </span>
         </div>

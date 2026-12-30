@@ -48,6 +48,8 @@ import {
   FileText,
   Calendar,
   Coins,
+  Truck,
+  Loader2,
 } from "lucide-react";
 import {
   obtenerEsquemaEmpresa,
@@ -56,7 +58,8 @@ import {
 
 export default function AdminEmpresasPage() {
   const router = useRouter();
-  const { usuario } = useAuthStore();
+  const { usuario, iniciarSupervisionEmpresa } = useAuthStore();
+  const [accediendoEmpresaId, setAccediendoEmpresaId] = useState<string | null>(null);
   const [empresas, setEmpresas] = useState<EmpresaDetalle[]>([]);
   const [filtroEstado, setFiltroEstado] = useState<EstadoEmpresa | "TODAS">("TODAS");
   const [busqueda, setBusqueda] = useState("");
@@ -175,6 +178,27 @@ export default function AdminEmpresasPage() {
     navigator.clipboard.writeText(texto);
     setCopiadoRuc(id);
     setTimeout(() => setCopiadoRuc(null), 2000);
+  };
+
+  const handleEntrarComoDistribuidora = async (emp: EmpresaDetalle) => {
+    try {
+      setAccediendoEmpresaId(emp.publicId);
+      setMensaje(null);
+      const sesion = await empresasApi.accederComoEmpresaAdmin(emp.publicId);
+      iniciarSupervisionEmpresa(sesion, {
+        publicId: emp.publicId,
+        nombreComercial: emp.nombreComercial,
+        ruc: emp.ruc,
+      });
+      window.location.href = "/empresa/pedidos";
+    } catch (err: any) {
+      setMensaje({
+        tipo: "error",
+        texto: err.message || "No se pudo ingresar al panel de la distribuidora.",
+      });
+    } finally {
+      setAccediendoEmpresaId(null);
+    }
   };
 
   // Conteos
@@ -625,9 +649,25 @@ export default function AdminEmpresasPage() {
                       {new Date(emp.createdAt).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "2-digit" })}
                     </td>
 
-                    {/* 7. Acciones Compactas (Solo Iconos) */}
+                    {/* 7. Acciones Compactas */}
                     <td className="px-3 py-2 align-middle text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
+                        {/* Botón Principal: Entrar como Distribuidora para ver y confirmar pedidos */}
+                        <button
+                          type="button"
+                          onClick={() => handleEntrarComoDistribuidora(emp)}
+                          disabled={accediendoEmpresaId !== null}
+                          className="h-7 px-2.5 rounded-md bg-primary hover:opacity-90 disabled:opacity-50 text-primary-foreground text-[11px] font-bold inline-flex items-center gap-1 transition shadow-2xs cursor-pointer whitespace-nowrap"
+                          title={`Entrar como ${emp.nombreComercial} para ver y confirmar sus pedidos`}
+                        >
+                          {accediendoEmpresaId === emp.publicId ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Truck className="w-3 h-3" />
+                          )}
+                          <span>Ver Pedidos</span>
+                        </button>
+
                         {/* Botón Icono: Ficha / Estadísticas */}
                         <Link
                           href={`/admin/empresas/${emp.publicId}`}
@@ -832,7 +872,7 @@ export default function AdminEmpresasPage() {
               </div>
             </div>
 
-            <div className="pt-3 flex justify-end gap-2 border-t">
+            <div className="pt-3 flex justify-end gap-2 border-t flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
@@ -843,11 +883,25 @@ export default function AdminEmpresasPage() {
               </Button>
               <Button
                 size="sm"
+                onClick={() => handleEntrarComoDistribuidora(empresaSeleccionada)}
+                disabled={accediendoEmpresaId !== null}
+                className="h-7 text-xs bg-primary hover:opacity-90 text-primary-foreground gap-1 cursor-pointer"
+              >
+                {accediendoEmpresaId === empresaSeleccionada.publicId ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Truck className="w-3.5 h-3.5" />
+                )}
+                <span>Entrar y Ver Pedidos</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
                 asChild
-                className="h-7 text-xs bg-orange-600 hover:bg-orange-700 text-white gap-1"
+                className="h-7 text-xs gap-1"
               >
                 <Link href={`/admin/empresas/${empresaSeleccionada.publicId}`}>
-                  <span>Ver Ficha Completa</span>
+                  <span>Ficha Completa</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </Button>

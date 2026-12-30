@@ -62,11 +62,11 @@ interface MobileTiendaDidiProps {
 }
 
 const CATEGORIAS_CIRCULARES = [
-  { id: "TODOS", label: "Todos", img: "/products/balon-10kg-premium.png" },
-  { id: "GLP_10KG", label: "10 kg", img: "/products/balon-10kg-solgas.png" },
-  { id: "GLP_15KG", label: "15 kg", img: "/products/balon-15kg-premium.svg" },
-  { id: "GLP_45KG", label: "45 kg", img: "/products/balon-45kg-industrial.svg" },
-  { id: "VALVULA_ACCESORIO", label: "Accesorios", img: "/products/regulador-manometro.svg" },
+  { id: "TODOS", label: "Todos", sub: "Todo", img: "/products/balon-10kg-premium.png" },
+  { id: "GLP_10KG", label: "10 kg", sub: "Hogar", img: "/products/balon-10kg-solgas.png" },
+  { id: "GLP_15KG", label: "15 kg", sub: "Negocio", img: "/products/balon-15kg-premium.png" },
+  { id: "GLP_45KG", label: "45 kg", sub: "Industrial", img: "/products/balon-45kg-industrial.png" },
+  { id: "VALVULA_ACCESORIO", label: "Accesorios", sub: "Seguridad", img: "/products/regulador-manometro.svg" },
 ];
 
 export function MobileTiendaDidi({
@@ -173,7 +173,7 @@ export function MobileTiendaDidi({
           onClick={onAbrirUbicacion}
           className="h-8.5 px-3 rounded-lg border border-neutral-200 bg-white text-[12px] font-semibold text-neutral-900 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:bg-neutral-50 cursor-pointer"
         >
-          <MapPin className="size-3.5 text-[#FF5722]" />
+          <MapPin className="size-3.5 text-primary" />
           <span>{distritoSeleccionado}</span>
         </button>
 
@@ -254,21 +254,21 @@ export function MobileTiendaDidi({
           )}
 
           {bannerIdx === 2 && (
-            <div className="w-full h-full bg-gradient-to-br from-[#FF5722] via-[#F4511E] to-[#E64A19] p-4 flex items-center justify-between text-white">
+            <div className="w-full h-full bg-primary p-4 flex items-center justify-between text-primary-foreground">
               <div className="space-y-1 max-w-[70%] pb-2">
-                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-100">
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider opacity-90">
                   <Gift className="size-3" />
                   Club RappiPuntos
                 </span>
                 <h2 className="text-[16px] font-black leading-tight">
                   ¡Gana puntos con cada balón!
                 </h2>
-                <p className="text-[11px] text-white/90">
+                <p className="text-[11px] opacity-90">
                   Canjea balones gratis y premios sin sorteos.
                 </p>
               </div>
               <div className="size-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                <Gift className="size-9 text-white" />
+                <Gift className="size-9" />
               </div>
             </div>
           )}
@@ -294,19 +294,30 @@ export function MobileTiendaDidi({
       </div>
 
       {/* ================================================================= */}
-      {/* 4. CATEGORÍAS CIRCULARES ESTILO DIDI ("Categorías ›")             */}
+      {/* 4. CATEGORÍAS MODERNAS EN TARJETAS LIMPIAS                        */}
       {/* ================================================================= */}
-      <div className="space-y-2.5">
-        <div className="flex items-center gap-1">
-          <h3 className="text-[15.5px] font-extrabold text-black tracking-[-0.2px]">
-            Categorías
-          </h3>
-          <span className="size-5 rounded-full bg-[#f4f4f4] flex items-center justify-center">
-            <ChevronRight className="size-3.5 text-neutral-700" />
-          </span>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-[15px] font-extrabold text-slate-900 tracking-[-0.2px]">
+              Categorías
+            </h3>
+            <span className="size-5 rounded-full bg-slate-100 flex items-center justify-center">
+              <ChevronRight className="size-3.5 text-slate-600" />
+            </span>
+          </div>
+          {filtroTipoGas !== "TODOS" && (
+            <button
+              type="button"
+              onClick={() => onCambiarTipoGas("TODOS")}
+              className="text-[11px] font-bold text-primary cursor-pointer"
+            >
+              Ver todas
+            </button>
+          )}
         </div>
 
-        <div className="flex items-start gap-3.5 overflow-x-auto pb-1 -mx-3.5 px-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-stretch gap-2.5 overflow-x-auto py-1 -mx-3.5 px-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {CATEGORIAS_CIRCULARES.map((cat) => {
             const activa = filtroTipoGas === cat.id;
             return (
@@ -314,25 +325,30 @@ export function MobileTiendaDidi({
                 key={cat.id}
                 type="button"
                 onClick={() => onCambiarTipoGas(cat.id)}
-                className="flex flex-col items-center gap-1.5 shrink-0 w-[68px] cursor-pointer group"
+                className={`flex flex-col items-center justify-between gap-1.5 shrink-0 w-[76px] px-2 py-2 rounded-2xl border transition cursor-pointer active:scale-95 ${
+                  activa
+                    ? "bg-primary/10 border-primary shadow-xs"
+                    : "bg-[#f6f7f9] border-slate-200/70 hover:bg-slate-100"
+                }`}
               >
                 <div
-                  className={`size-[64px] rounded-full bg-[#f4f4f4] p-2 flex items-center justify-center transition ${
-                    activa
-                      ? "ring-2 ring-black ring-offset-2 bg-orange-50"
-                      : "group-active:scale-95"
+                  className={`size-11 rounded-xl p-1 flex items-center justify-center overflow-hidden ${
+                    activa ? "bg-white shadow-2xs" : "bg-white/90"
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={cat.img}
                     alt={cat.label}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = "/products/balon-10kg-premium.png";
+                    }}
                     className="w-full h-full object-contain"
                   />
                 </div>
                 <span
-                  className={`text-[11.5px] leading-tight text-center ${
-                    activa ? "font-extrabold text-black" : "font-medium text-neutral-700"
+                  className={`text-[11px] leading-tight text-center truncate w-full ${
+                    activa ? "font-extrabold text-primary" : "font-semibold text-slate-700"
                   }`}
                 >
                   {cat.label}
@@ -401,7 +417,7 @@ export function MobileTiendaDidi({
                   {/* Imagen cuadrada redondeada estilo DiDi */}
                   <div
                     className={`relative aspect-square w-full rounded-xl bg-[#f5f5f5] p-3 flex items-center justify-center overflow-hidden border transition ${
-                      cantidad > 0 ? "border-[#FF5722] ring-1 ring-orange-200" : "border-transparent"
+                      cantidad > 0 ? "border-primary ring-1 ring-primary/25" : "border-transparent"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -439,7 +455,7 @@ export function MobileTiendaDidi({
                           type="button"
                           onClick={() => onModificarCantidad(prod.publicId, 1)}
                           aria-label="Agregar uno"
-                          className="size-6 rounded-full bg-[#FF5722] text-white flex items-center justify-center cursor-pointer active:scale-95"
+                          className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer active:scale-95"
                         >
                           <Plus className="size-3" />
                         </button>
@@ -452,7 +468,7 @@ export function MobileTiendaDidi({
                           onModificarCantidad(prod.publicId, 1);
                         }}
                         aria-label={`Agregar ${prod.nombre}`}
-                        className="absolute bottom-2 right-2 size-8 rounded-full bg-white hover:bg-black text-black hover:text-white shadow-md border border-neutral-200 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                        className="absolute bottom-2 right-2 size-8 rounded-full bg-white hover:bg-primary text-black hover:text-primary-foreground shadow-md border border-neutral-200 flex items-center justify-center transition active:scale-95 cursor-pointer"
                       >
                         <Plus className="size-4" strokeWidth={2.5} />
                       </button>
@@ -490,7 +506,7 @@ export function MobileTiendaDidi({
           <button
             type="button"
             onClick={onAbrirCarrito}
-            className="w-full h-12 px-4 rounded-xl bg-[#000480] hover:bg-[#000365] text-white shadow-2xl flex items-center justify-between gap-3 cursor-pointer transition active:scale-[0.99]"
+            className="w-full h-12 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground shadow-2xl flex items-center justify-between gap-3 cursor-pointer transition active:scale-[0.99]"
           >
             <span className="inline-flex items-center gap-2.5 text-[13.5px] font-bold">
               <span className="size-6 rounded-md bg-white/20 text-xs font-black flex items-center justify-center">

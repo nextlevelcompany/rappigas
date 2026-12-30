@@ -7,11 +7,14 @@ import com.pidegas.modulos.empresas.dominio.EstadoEmpresa;
 import com.pidegas.modulos.empresas.dto.CambiarEstadoEmpresaDto;
 import com.pidegas.modulos.empresas.dto.CambiarPasswordEmpresaDto;
 import com.pidegas.modulos.empresas.dto.EmpresaDetalleDto;
+import com.pidegas.modulos.identidad.aplicacion.AutenticacionServicio;
+import com.pidegas.modulos.identidad.dto.RespuestaAutenticacionDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,10 +29,15 @@ public class AdminEmpresaControlador {
 
     private final EmpresaServicio empresaServicio;
     private final AnalyticsServicio analyticsServicio;
+    private final AutenticacionServicio autenticacionServicio;
 
-    public AdminEmpresaControlador(EmpresaServicio empresaServicio, AnalyticsServicio analyticsServicio) {
+    public AdminEmpresaControlador(
+            EmpresaServicio empresaServicio,
+            AnalyticsServicio analyticsServicio,
+            AutenticacionServicio autenticacionServicio) {
         this.empresaServicio = empresaServicio;
         this.analyticsServicio = analyticsServicio;
+        this.autenticacionServicio = autenticacionServicio;
     }
 
     @GetMapping
@@ -70,5 +78,16 @@ public class AdminEmpresaControlador {
                 "mensaje", "Contraseña del administrador de la distribuidora actualizada exitosamente",
                 "empresaId", publicId.toString()
         ));
+    }
+
+    @PostMapping("/{publicId}/acceder")
+    @Operation(
+            summary = "Entrar al panel de cualquier distribuidora (Supervisión Admin)",
+            description = "Emite una sesión operativa como la distribuidora seleccionada para ver y gestionar sus pedidos exactamente como la ve ella."
+    )
+    public ResponseEntity<RespuestaAutenticacionDto> accederComoEmpresa(
+            @PathVariable UUID publicId,
+            @AuthenticationPrincipal String emailAdmin) {
+        return ResponseEntity.ok(autenticacionServicio.accederComoEmpresa(publicId, emailAdmin));
     }
 }

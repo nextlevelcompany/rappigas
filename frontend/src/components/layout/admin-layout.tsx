@@ -14,6 +14,7 @@ import { UserDropdown } from "@/components/UserDropdown"
 import { CartDropdown } from "@/components/CartDropdown"
 import { RoleSwitcher } from "@/components/layout/role-switcher"
 import { BottomNavCliente } from "@/components/layout/BottomNavCliente"
+import { SupervisionEmpresaBanner } from "@/components/layout/supervision-empresa-banner"
 import { useAuthStore } from "@/store/auth-store"
 import { useUIThemeStore } from "@/store/ui-theme.store"
 
@@ -85,7 +86,7 @@ function LayoutContent({
       <header
         style={headerInlineStyle}
         className={cn(
-          "sticky top-0 z-40 flex h-16 w-full max-w-full min-w-0 shrink-0 items-center gap-2 border-b px-3 sm:px-6 shadow-sm transition-all duration-200 overflow-x-hidden",
+          "sticky top-0 z-[60] flex h-16 w-full max-w-full min-w-0 shrink-0 items-center gap-2 border-b px-3 sm:px-6 shadow-sm transition-all duration-200 overflow-x-hidden",
           headerStyle === "default"
             ? scrolled
               ? "bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-md"
@@ -118,7 +119,7 @@ function LayoutContent({
             {rol === "ADMIN" ? (
               <RoleSwitcher />
             ) : rol === "EMPRESA" ? (
-              <div className="flex items-center gap-2 text-xs font-semibold text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-400 px-3 py-1 rounded-full border border-orange-200 dark:border-orange-800">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/25">
                 <Truck className="w-3.5 h-3.5" />
                 <span>Panel de Distribuidora</span>
               </div>
@@ -140,6 +141,8 @@ function LayoutContent({
           <UserDropdown />
         </div>
       </header>
+
+      <SupervisionEmpresaBanner />
 
       <div className="flex flex-1 flex-col bg-muted w-full max-w-full min-w-0 overflow-x-clip mx-0 text-xs app-content-scoped pb-16 md:pb-0">
         {children}

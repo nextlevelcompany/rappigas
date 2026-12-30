@@ -110,31 +110,31 @@ export function UserDropdown() {
               <>
                 <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
                   <Link href="/cliente/tienda">
-                    <ShoppingBag className="size-4 text-orange-600" />
+                    <ShoppingBag className="size-4 text-primary" />
                     <span>Pedir Gas (Tienda)</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
                   <Link href="/cliente/pedidos">
-                    <Truck className="size-4 text-orange-600" />
+                    <Truck className="size-4 text-primary" />
                     <span>Mis Pedidos</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
                   <Link href="/cliente/perfil">
-                    <User className="size-4 text-orange-600" />
+                    <User className="size-4 text-primary" />
                     <span>Mis Datos / Perfil</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
                   <Link href="/cliente/direcciones">
-                    <MapPin className="size-4 text-orange-600" />
+                    <MapPin className="size-4 text-primary" />
                     <span>Mis Direcciones</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
                   <Link href="/cliente/puntos">
-                    <Gift className="size-4 text-amber-500" />
+                    <Gift className="size-4 text-primary" />
                     <span>Mis Rappipuntos</span>
                   </Link>
                 </DropdownMenuItem>
@@ -183,7 +183,7 @@ export function UserDropdown() {
           <Button
             variant="default"
             asChild
-            className="w-full h-8 justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
+            className="w-full h-8 justify-center gap-2 bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold"
           >
             <Link href="/auth/login">
               <LogIn className="size-4" />

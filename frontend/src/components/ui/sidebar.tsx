@@ -186,7 +186,11 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar px-0 py-0 text-sidebar-foreground [&>button]:hidden"
+          className={cn(
+            "!w-[256px] !max-w-[72vw] bg-sidebar px-0 py-0 text-sidebar-foreground border-r border-sidebar-border shadow-2xl [&>button]:hidden",
+            className,
+            "z-[1310]"
+          )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -195,10 +199,10 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>Menú de navegación</SheetTitle>
+            <SheetDescription>Navegación principal de RappiGas.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className="flex h-full w-full flex-col overflow-hidden">{children}</div>
         </SheetContent>
       </Sheet>
     )

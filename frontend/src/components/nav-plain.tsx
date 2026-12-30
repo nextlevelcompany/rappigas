@@ -49,7 +49,7 @@ function PlainNavItem({ section, pathname }: { section: any; pathname: string })
                 asChild
                 className={
                   pathname === item.url || pathname.startsWith(item.url + "/")
-                    ? "bg-primary/10 text-primary-foreground font-medium"
+                    ? "bg-primary/10 text-primary font-semibold"
                     : ""
                 }
               >

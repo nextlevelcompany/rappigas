@@ -64,7 +64,7 @@ export function BottomNavCliente() {
                 className={cn(
                   "p-1 rounded-full transition-colors mb-0.5",
                   item.activo
-                    ? "bg-orange-500/15 text-orange-600 dark:text-orange-400"
+                    ? "bg-primary/15 text-primary"
                     : "text-neutral-400"
                 )}
               >

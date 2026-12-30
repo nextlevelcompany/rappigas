@@ -56,7 +56,9 @@ export default function UIThemeProvider({
         e.key === "ui-font-scale" ||
         e.key === "ui-sidebar-font-scale" ||
         e.key === "ui-content-font-scale" ||
-        e.key === "ui-sidebar-icon-color"
+        e.key === "ui-sidebar-icon-color" ||
+        e.key === "ui-header-style" ||
+        e.key === "ui-sidebar-style"
       ) {
         // Solo leer desde localStorage: nunca volver a consultar el backend en eventos entre pestañas
         // para evitar que otra pestaña revierta el color mientras se edita en Configuración.

@@ -1,5 +1,6 @@
 import { peticionHttp } from "./cliente-http";
 import { DashboardEmpresaDto } from "./analytics.api";
+import { RespuestaAutenticacion } from "./auth.api";
 
 export type EstadoEmpresa = "PENDIENTE" | "APROBADA" | "SUSPENDIDA" | "RECHAZADA";
 
@@ -108,6 +109,30 @@ export const empresasApi = {
         datos: { nuevaPassword },
       }
     );
+  },
+
+  // Super Admin: Acceder como cualquier distribuidora para ver y confirmar sus pedidos
+  accederComoEmpresaAdmin: async (
+    publicId: string,
+    tokenAdminExplicito?: string
+  ): Promise<RespuestaAutenticacion> => {
+    const headers: Record<string, string> = {};
+    if (tokenAdminExplicito) {
+      headers["Authorization"] = `Bearer ${tokenAdminExplicito}`;
+    }
+    return peticionHttp<RespuestaAutenticacion>(`/admin/empresas/${publicId}/acceder`, {
+      method: "POST",
+      headers,
+    });
+  },
+
+  // Super Admin: Listar empresas usando un token admin explícito (útil durante supervisión)
+  listarEmpresasAdminConToken: async (
+    tokenAdminExplicito: string
+  ): Promise<EmpresaDetalle[]> => {
+    return peticionHttp<EmpresaDetalle[]>("/admin/empresas", {
+      headers: { Authorization: `Bearer ${tokenAdminExplicito}` },
+    });
   },
 
   // Público / Clientes: Directorio de empresas aprobadas

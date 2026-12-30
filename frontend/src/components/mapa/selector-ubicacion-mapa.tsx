@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Navigation, Search, Check, X, RotateCcw } from "lucide-react";
+import { useUIThemeStore } from "@/store/ui-theme.store";
 
 interface SelectorUbicacionMapaProps {
   latitudInicial?: number | null;
@@ -13,10 +14,13 @@ interface SelectorUbicacionMapaProps {
   direccionActual?: string;
   onUbicacionSeleccionada: (coords: { lat: number; lng: number; direccionSugerida?: string }) => void;
   onCerrar?: () => void;
+  compacto?: boolean;
+  titulo?: string;
+  subtitulo?: string;
 }
 
 // Icono personalizado con diseño PideGas (sin dependencias de archivos externos para evitar 404)
-const crearIconoPin = () => {
+const crearIconoPin = (primaryColor: string) => {
   return L.divIcon({
     className: "pidegas-custom-pin",
     html: `
@@ -24,11 +28,11 @@ const crearIconoPin = () => {
         <div style="
           width: 32px;
           height: 32px;
-          background: #ea580c;
+          background: ${primaryColor};
           border: 3px solid #ffffff;
           border-radius: 50% 50% 50% 0;
           transform: rotate(-45deg);
-          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.45);
+          box-shadow: 0 4px 12px color-mix(in srgb, ${primaryColor} 45%, transparent);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -71,10 +75,14 @@ export function SelectorUbicacionMapa({
   direccionActual,
   onUbicacionSeleccionada,
   onCerrar,
+  compacto = false,
+  titulo = "Marcar Ubicación en el Mapa",
+  subtitulo = "Haz clic en el mapa o arrastra el marcador hasta tu puerta.",
 }: SelectorUbicacionMapaProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const primaryColor = useUIThemeStore((state) => state.primaryColor) || "#14A3A8";
 
   // Coordenada por defecto (Lima Metropolitana o departamento seleccionado)
   const defaultCoords: [number, number] =
@@ -96,15 +104,19 @@ export function SelectorUbicacionMapa({
 
   // Inicializar mapa
   useEffect(() => {
-    if (!mapContainerRef.current) return;
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    let mounted = true;
 
     // Si ya existe instancia, removerla para evitar duplicación
     if (mapInstanceRef.current) {
       mapInstanceRef.current.remove();
       mapInstanceRef.current = null;
+      markerRef.current = null;
     }
 
-    const mapa = L.map(mapContainerRef.current, {
+    const mapa = L.map(container, {
       center: [coords.lat, coords.lng],
       zoom: 15,
       zoomControl: true,
@@ -118,27 +130,35 @@ export function SelectorUbicacionMapa({
 
     // Marcador arrastrable (Draggable Pin)
     const pin = L.marker([coords.lat, coords.lng], {
-      icon: crearIconoPin(),
+      icon: crearIconoPin(primaryColor),
       draggable: true,
     }).addTo(mapa);
 
-    pin.bindPopup(`<b>Almacén / Local</b><br>Arrastra el pin para ajustar la ubicación exacta.`).openPopup();
+    pin.bindPopup(`<b>Ubicación de entrega</b><br>Arrastra el pin para ajustar el punto exacto.`).openPopup();
 
     pin.on("dragend", () => {
+      if (!mounted) return;
       const pos = pin.getLatLng();
       const nuevaLat = Number(pos.lat.toFixed(6));
       const nuevaLng = Number(pos.lng.toFixed(6));
       setCoords({ lat: nuevaLat, lng: nuevaLng });
       consultarDireccionInversa(nuevaLat, nuevaLng);
+      if (compacto) {
+        onUbicacionSeleccionada({ lat: nuevaLat, lng: nuevaLng });
+      }
     });
 
     // Click en el mapa para mover el pin
     mapa.on("click", (e) => {
+      if (!mounted) return;
       const nuevaLat = Number(e.latlng.lat.toFixed(6));
       const nuevaLng = Number(e.latlng.lng.toFixed(6));
       pin.setLatLng([nuevaLat, nuevaLng]);
       setCoords({ lat: nuevaLat, lng: nuevaLng });
       consultarDireccionInversa(nuevaLat, nuevaLng);
+      if (compacto) {
+        onUbicacionSeleccionada({ lat: nuevaLat, lng: nuevaLng });
+      }
     });
 
     mapInstanceRef.current = mapa;
@@ -149,16 +169,40 @@ export function SelectorUbicacionMapa({
       buscarDireccionEnMapa(`${distritoNombre}, ${departamentoNombre || "Lima"}, Peru`);
     }
 
-    // Invalidar tamaño para renderizado correcto en contenedores dinámicos
-    setTimeout(() => {
-      mapa.invalidateSize();
+    // Invalidar tamaño de forma segura (cancelado en unmount para evitar _leaflet_pos)
+    const timeoutId = window.setTimeout(() => {
+      if (mounted && mapInstanceRef.current && mapContainerRef.current) {
+        try {
+          mapInstanceRef.current.invalidateSize();
+        } catch {
+          // Ignorar si el contenedor ya fue desmontado
+        }
+      }
     }, 200);
 
     return () => {
-      mapa.remove();
+      mounted = false;
+      window.clearTimeout(timeoutId);
+      markerRef.current = null;
       mapInstanceRef.current = null;
+      try {
+        mapa.remove();
+      } catch {
+        // Ignorar si Leaflet ya desmontó el contenedor
+      }
     };
   }, []);
+
+  // Actualizar icono cuando cambie el color primario del sistema
+  useEffect(() => {
+    if (markerRef.current && mapInstanceRef.current) {
+      try {
+        markerRef.current.setIcon(crearIconoPin(primaryColor));
+      } catch {
+        // Ignorar si el mapa fue desmontado
+      }
+    }
+  }, [primaryColor]);
 
   // Consultar geocodificación inversa (OpenStreetMap Nominatim)
   const consultarDireccionInversa = async (lat: number, lng: number) => {
@@ -250,6 +294,17 @@ export function SelectorUbicacionMapa({
     if (onCerrar) onCerrar();
   };
 
+  if (compacto) {
+    return (
+      <div className="relative isolate z-0 w-full h-full min-h-[210px] bg-slate-100 dark:bg-neutral-950">
+        <div ref={mapContainerRef} className="w-full h-full z-0" />
+        <div className="pointer-events-none absolute bottom-2 left-2 z-[400] px-2.5 py-1 rounded-lg bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xs border border-slate-200 dark:border-neutral-800 shadow-xs text-[10px] font-mono font-bold text-primary">
+          {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-200 dark:border-neutral-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
       
@@ -257,11 +312,11 @@ export function SelectorUbicacionMapa({
       <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/80 dark:bg-neutral-900">
         <div>
           <h4 className="text-sm font-bold text-[#03246b] dark:text-white flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-orange-600" />
-            Marcar Ubicación del Almacén en el Mapa
+            <MapPin className="w-4 h-4 text-primary" />
+            {titulo}
           </h4>
           <p className="text-xs text-slate-500 dark:text-neutral-400">
-            Haz clic en el mapa o arrastra el marcador naranja hasta la puerta de tu local.
+            {subtitulo}
           </p>
         </div>
 
@@ -271,10 +326,10 @@ export function SelectorUbicacionMapa({
             type="button"
             onClick={usarGpsNavegador}
             disabled={obteniendoGps}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 transition shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition shadow-2xs"
             title="Usar mi ubicación GPS actual"
           >
-            <Navigation className={`w-3.5 h-3.5 text-orange-600 ${obteniendoGps ? "animate-spin" : ""}`} />
+            <Navigation className={`w-3.5 h-3.5 text-primary ${obteniendoGps ? "animate-spin" : ""}`} />
             <span>{obteniendoGps ? "Detectando..." : "Mi Ubicación GPS"}</span>
           </button>
 
@@ -307,13 +362,13 @@ export function SelectorUbicacionMapa({
               placeholder="Buscar calle, avenida o referencia (ej: Av. Nicolás de Piérola 450, Lima)"
               value={busquedaTexto}
               onChange={(e) => setBusquedaTexto(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
           <button
             type="submit"
             disabled={buscando}
-            className="px-4 py-2 rounded-xl bg-[#03246b] hover:bg-[#021849] text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+            className="px-4 py-2 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold transition flex items-center gap-1.5 shrink-0"
           >
             {buscando ? "Buscando..." : "Buscar"}
           </button>
@@ -321,7 +376,7 @@ export function SelectorUbicacionMapa({
       </div>
 
       {/* Contenedor del Mapa Leaflet */}
-      <div className="relative w-full h-[320px] sm:h-[380px] bg-slate-100 dark:bg-neutral-950">
+      <div className="relative isolate z-0 w-full h-[320px] sm:h-[380px] bg-slate-100 dark:bg-neutral-950">
         <div ref={mapContainerRef} className="w-full h-full z-0" />
       </div>
 
@@ -331,7 +386,7 @@ export function SelectorUbicacionMapa({
         <div className="space-y-1 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-500">Coordenadas seleccionadas:</span>
-            <span className="font-mono font-bold text-orange-600 bg-orange-50 dark:bg-orange-950/60 px-2.5 py-0.5 rounded-lg border border-orange-200 dark:border-orange-900">
+            <span className="font-mono font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/25">
               {coords.lat}, {coords.lng}
             </span>
           </div>
@@ -356,7 +411,7 @@ export function SelectorUbicacionMapa({
           <button
             type="button"
             onClick={handleConfirmar}
-            className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition shadow-md shadow-orange-600/25 flex items-center gap-2"
+            className="px-5 py-2.5 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold transition shadow-md flex items-center gap-2"
           >
             <Check className="w-4 h-4" />
             <span>Fijar esta Ubicación</span>

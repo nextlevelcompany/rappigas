@@ -188,10 +188,10 @@ export function CarritoCanjesDrawer({
   if (!abierto) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[1300] overflow-hidden animate-in fade-in duration-200">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/55 backdrop-blur-xs transition-opacity"
         onClick={() => {
           if (!procesando) {
             setPedidoConfirmado(null);
@@ -200,18 +200,20 @@ export function CarritoCanjesDrawer({
         }}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200 text-xs text-slate-800">
-          {/* Cabecera del Carrito */}
-          <div className="px-4 py-3 bg-[#03246b] text-white flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center border border-orange-400/30">
-                <ShoppingBag className="w-4 h-4 text-orange-400" />
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
+        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-black/10 text-xs text-slate-800">
+          {/* Cabecera del Carrito estilo SHOP.CO */}
+          <div className="px-5 py-4 bg-white border-b border-black/[0.08] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-black text-sm text-white">Carrito de Canjes</h3>
-                <span className="text-[10px] text-slate-300">
-                  {totalArticulos} {totalArticulos === 1 ? "artículo" : "artículos"} seleccionados
+                <h3 className="font-black text-base text-slate-950 m-0 leading-tight">
+                  Carrito de Canjes
+                </h3>
+                <span className="text-[11px] text-slate-500">
+                  {totalArticulos} {totalArticulos === 1 ? "premio" : "premios"} seleccionados
                 </span>
               </div>
             </div>
@@ -222,7 +224,8 @@ export function CarritoCanjesDrawer({
                 setPedidoConfirmado(null);
                 onCerrar();
               }}
-              className="p-1 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+              className="w-8 h-8 rounded-md bg-[#F0F0F0] hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition"
+              aria-label="Cerrar carrito"
             >
               <X className="w-4 h-4" />
             </button>
@@ -233,7 +236,7 @@ export function CarritoCanjesDrawer({
             {pedidoConfirmado ? (
               /* PANTALLA DE ÉXITO: CANJE CONFIRMADO */
               <div className="space-y-4 py-4 text-center animate-in zoom-in-95 duration-200">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+                <div className="w-16 h-16 rounded-md bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
 
@@ -245,12 +248,12 @@ export function CarritoCanjesDrawer({
                 </div>
 
                 {/* Resumen de Códigos de Cupón */}
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-left space-y-2">
+                <div className="bg-slate-50 rounded-lg p-3 border border-slate-200 text-left space-y-2">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
                     Premios y Códigos Generados:
                   </span>
                   {pedidoConfirmado.canjes.map((c, i) => (
-                    <div key={i} className="p-2 rounded-xl bg-white border border-slate-200 space-y-1">
+                    <div key={i} className="p-2 rounded-md bg-white border border-slate-200 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-[#03246b] text-[11px] truncate">{c.nombre}</span>
                         <span className="font-mono font-bold text-orange-600 text-[10px]">
@@ -267,7 +270,7 @@ export function CarritoCanjesDrawer({
                   ))}
                 </div>
 
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-left space-y-1 text-[11px]">
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-left space-y-1 text-[11px]">
                   <span className="font-bold text-emerald-900 block flex items-center gap-1.5">
                     <Truck className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Despacho Programado</span>
@@ -287,7 +290,7 @@ export function CarritoCanjesDrawer({
                       setPedidoConfirmado(null);
                       onCerrar();
                     }}
-                    className="block w-full py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold rounded-xl text-xs transition cursor-pointer text-center shadow-xs"
+                    className="block w-full py-2.5 bg-primary hover:opacity-90 text-primary-foreground font-bold rounded-md text-xs transition cursor-pointer text-center shadow-xs"
                   >
                     Ver Detalle en Mis Canjes
                   </Link>
@@ -298,7 +301,7 @@ export function CarritoCanjesDrawer({
                       setPedidoConfirmado(null);
                       onCerrar();
                     }}
-                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                    className="w-full py-2.5 bg-[#F0F0F0] hover:bg-slate-200 text-slate-800 font-bold rounded-md text-xs transition cursor-pointer"
                   >
                     Continuar en la Tienda
                   </button>
@@ -307,19 +310,19 @@ export function CarritoCanjesDrawer({
             ) : items.length === 0 ? (
               /* CARRITO VACÍO */
               <div className="py-12 text-center space-y-3 text-slate-400">
-                <div className="w-16 h-16 rounded-3xl bg-orange-50 text-orange-400 flex items-center justify-center mx-auto">
+                <div className="w-16 h-16 rounded-md bg-[#F2F0F1] text-primary flex items-center justify-center mx-auto">
                   <Gift className="w-8 h-8" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="font-bold text-slate-700 text-sm">Tu carrito de canjes está vacío</h4>
-                  <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                    Explora el catálogo Zeta Premia y agrega los artículos que deseas canjear con tus puntos.
+                  <h4 className="font-black text-slate-900 text-sm">Tu carrito de canjes está vacío</h4>
+                  <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
+                    Explora el catálogo RappiPuntos y agrega los premios que deseas canjear con tus puntos.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onCerrar}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-primary hover:opacity-90 text-primary-foreground font-bold rounded-md text-xs transition cursor-pointer shadow-xs inline-flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Explorar Premios</span>
@@ -329,29 +332,29 @@ export function CarritoCanjesDrawer({
               /* LISTADO DE ITEMS EN EL CARRITO */
               <>
                 {/* Balance de Puntos */}
-                <div className="bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl p-3 border border-orange-200/80 space-y-2">
+                <div className="bg-[#F2F0F1] rounded-lg p-3.5 border border-black/[0.06] space-y-2">
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-500 block">
                         Tu Saldo Actual
                       </span>
-                      <span className="text-base font-black text-slate-900 font-mono">
+                      <span className="text-base font-black text-slate-950 font-mono">
                         {saldoPuntos.toLocaleString()} PTS
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-orange-600 block">
+                      <span className="text-[10px] uppercase font-bold text-primary block">
                         Puntos en Carrito
                       </span>
-                      <span className="text-base font-black text-orange-600 font-mono">
+                      <span className="text-base font-black text-primary font-mono">
                         {totalPuntos.toLocaleString()} PTS
                       </span>
                     </div>
                   </div>
 
                   {/* Estado de suficiencia */}
-                  <div className="pt-1 border-t border-orange-200/60 flex items-center justify-between text-[11px]">
+                  <div className="pt-2 border-t border-black/[0.08] flex items-center justify-between text-[11px]">
                     <span className="font-bold text-slate-600">Saldo Restante:</span>
                     <span
                       className={`font-mono font-black ${
@@ -389,7 +392,7 @@ export function CarritoCanjesDrawer({
                     {items.map((item) => (
                       <div
                         key={item.premio.id}
-                        className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2 hover:bg-slate-100/80 transition"
+                        className="p-2 rounded-md bg-slate-50 border border-slate-200 flex items-center gap-2 hover:bg-slate-100/80 transition"
                       >
                         {/* Imagen */}
                         <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 p-0.5 flex items-center justify-center shrink-0">
@@ -400,7 +403,7 @@ export function CarritoCanjesDrawer({
                             className="w-full h-full object-contain"
                             onError={(e) => {
                               (e.currentTarget as HTMLImageElement).src =
-                                "/products/balon-10kg-premium.svg";
+                                "/products/balon-10kg-premium.png";
                             }}
                           />
                         </div>
@@ -511,7 +514,7 @@ export function CarritoCanjesDrawer({
 
                 {/* Alerta si no alcanzan puntos */}
                 {!alcanzanPuntos && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-2">
+                  <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">Puntos Insuficientes en tu Billetera</p>
@@ -528,15 +531,16 @@ export function CarritoCanjesDrawer({
 
           {/* Pie con Botón de Confirmación Todo */}
           {!pedidoConfirmado && items.length > 0 && (
-            <div className="p-3 bg-slate-50 border-t border-slate-200 space-y-2">
+            <div className="p-4 bg-white border-t border-black/[0.08] space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">Total a canjear:</span>
-                <span className="font-mono font-black text-base text-orange-600">
-                  {totalPuntos.toLocaleString()} PTS
+                <span className="text-slate-500 font-medium">Total a canjear:</span>
+                <span className="font-mono font-black text-lg text-slate-950">
+                  {totalPuntos.toLocaleString()}{" "}
+                  <span className="text-xs text-primary">PTS</span>
                 </span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Link
                   href="/cliente/canjes/checkout"
                   onClick={onCerrar}
@@ -545,11 +549,11 @@ export function CarritoCanjesDrawer({
                   <button
                     type="button"
                     disabled={!alcanzanPuntos || procesando}
-                    className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full h-11 px-4 bg-primary hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-xs rounded-md shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                    <span>Proceder al Checkout de Canjes</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Ir al Checkout de Canjes</span>
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </Link>
 
@@ -557,7 +561,7 @@ export function CarritoCanjesDrawer({
                   type="button"
                   onClick={handleConfirmarTodo}
                   disabled={!alcanzanPuntos || procesando}
-                  className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full h-9 px-3 bg-[#F0F0F0] hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 font-bold text-[11px] rounded-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Gift className={`w-3.5 h-3.5 ${procesando ? "animate-spin" : ""}`} />
                   <span>{procesando ? "Confirmando..." : "Canjear Directo Aquí"}</span>

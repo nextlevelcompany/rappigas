@@ -562,6 +562,35 @@
   --text-xl: calc(1.25rem * var(--content-scale, 1));
   --text-2xl: calc(1.5rem * var(--content-scale, 1));
   --text-3xl: calc(1.875rem * var(--content-scale, 1));
+
+  /* Sincronizar acentos del sistema con el color primario dinámico */
+  --color-orange-50: color-mix(in srgb, var(--primary) 8%, #ffffff);
+  --color-orange-100: color-mix(in srgb, var(--primary) 16%, #ffffff);
+  --color-orange-200: color-mix(in srgb, var(--primary) 30%, #ffffff);
+  --color-orange-300: color-mix(in srgb, var(--primary) 50%, #ffffff);
+  --color-orange-400: color-mix(in srgb, var(--primary) 78%, #ffffff);
+  --color-orange-500: var(--primary);
+  --color-orange-600: var(--primary);
+  --color-orange-700: color-mix(in srgb, var(--primary) 84%, #000000);
+  --color-orange-800: color-mix(in srgb, var(--primary) 70%, #000000);
+  --color-orange-900: color-mix(in srgb, var(--primary) 55%, #000000);
+  --color-orange-950: color-mix(in srgb, var(--primary) 32%, #000000);
+}
+
+.dark .app-content-scoped,
+.dark-blue .app-content-scoped,
+.gaussian-black .app-content-scoped {
+  --color-orange-50: color-mix(in srgb, var(--primary) 14%, transparent);
+  --color-orange-100: color-mix(in srgb, var(--primary) 22%, transparent);
+  --color-orange-200: color-mix(in srgb, var(--primary) 35%, transparent);
+  --color-orange-300: color-mix(in srgb, var(--primary) 65%, #ffffff);
+  --color-orange-400: color-mix(in srgb, var(--primary) 85%, #ffffff);
+  --color-orange-500: var(--primary);
+  --color-orange-600: var(--primary);
+  --color-orange-700: color-mix(in srgb, var(--primary) 84%, #000000);
+  --color-orange-800: color-mix(in srgb, var(--primary) 70%, #000000);
+  --color-orange-900: color-mix(in srgb, var(--primary) 45%, #000000);
+  --color-orange-950: color-mix(in srgb, var(--primary) 25%, #000000);
 }
 
 .app-content-scoped .text-\[10px\],

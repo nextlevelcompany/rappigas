@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { useUIThemeStore } from "@/store/ui-theme.store";
 
 export interface DistribuidorNacional {
   publicId: string;
@@ -99,7 +100,7 @@ const crearIconoNacional = (
 };
 
 // Icono para pin de búsqueda / GPS
-const crearIconoBusqueda = (etiqueta: string = "Ubicación seleccionada") => {
+const crearIconoBusqueda = (etiqueta: string = "Ubicación seleccionada", primaryColor: string = "#14A3A8") => {
   return L.divIcon({
     className: "marker-busqueda-gps",
     html: `
@@ -107,11 +108,11 @@ const crearIconoBusqueda = (etiqueta: string = "Ubicación seleccionada") => {
         <div style="
           width: 36px;
           height: 36px;
-          background: #f97316;
+          background: ${primaryColor};
           border: 3px solid #ffffff;
           border-radius: 50% 50% 50% 0;
           transform: rotate(-45deg);
-          box-shadow: 0 4px 16px rgba(249, 115, 22, 0.6);
+          box-shadow: 0 4px 16px color-mix(in srgb, ${primaryColor} 55%, transparent);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -159,6 +160,7 @@ export function MapaNacionalCobertura({
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const busquedaMarkerRef = useRef<L.Marker | null>(null);
   const markersMapRef = useRef<Map<string, L.Marker>>(new Map());
+  const primaryColor = useUIThemeStore((state) => state.primaryColor) || "#14A3A8";
 
   // Callbacks actualizados
   const onSeleccionarRef = useRef(onSeleccionarDistribuidor);
@@ -268,7 +270,7 @@ export function MapaNacionalCobertura({
             type="button"
             style="
               width: 100%;
-              background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+              background: ${primaryColor};
               color: #ffffff;
               font-weight: 800;
               font-size: 11.5px;
@@ -276,7 +278,7 @@ export function MapaNacionalCobertura({
               border: none;
               border-radius: 8px;
               cursor: pointer;
-              box-shadow: 0 2px 6px rgba(234, 88, 12, 0.4);
+              box-shadow: 0 2px 6px color-mix(in srgb, ${primaryColor} 40%, transparent);
               display: flex;
               align-items: center;
               justify-content: center;
@@ -318,7 +320,7 @@ export function MapaNacionalCobertura({
         selectedMarker.openPopup();
       }
     }
-  }, [distribuidores, distribuidorSeleccionadoId]);
+  }, [distribuidores, distribuidorSeleccionadoId, primaryColor]);
 
   // 3. Manejo de ubicación buscada (GPS o Geocoding)
   useEffect(() => {
@@ -332,7 +334,7 @@ export function MapaNacionalCobertura({
 
     if (ubicacionBuscada) {
       const marker = L.marker([ubicacionBuscada.lat, ubicacionBuscada.lng], {
-        icon: crearIconoBusqueda(ubicacionBuscada.etiqueta || "Ubicación fijada"),
+        icon: crearIconoBusqueda(ubicacionBuscada.etiqueta || "Ubicación fijada", primaryColor),
         zIndexOffset: 1200,
       }).addTo(mapa);
 
@@ -340,7 +342,7 @@ export function MapaNacionalCobertura({
       const zoomDestino = typeof ubicacionBuscada.zoom === "number" ? ubicacionBuscada.zoom : 14;
       mapa.flyTo([ubicacionBuscada.lat, ubicacionBuscada.lng], zoomDestino, { duration: 1.2 });
     }
-  }, [ubicacionBuscada]);
+  }, [ubicacionBuscada, primaryColor]);
 
   // Función para re-encuadrar todo el mapa a nivel nacional
   const handleVerTodoPeru = () => {
@@ -350,7 +352,7 @@ export function MapaNacionalCobertura({
   };
 
   return (
-    <div className="relative w-full h-full min-h-[480px]">
+    <div className="relative isolate z-0 w-full h-full min-h-[480px]">
       <div ref={mapContainerRef} className="w-full h-full rounded-2xl overflow-hidden z-0" />
 
       {/* Botón Flotante para Re-encuadrar todo el Perú */}
@@ -358,7 +360,7 @@ export function MapaNacionalCobertura({
         <button
           type="button"
           onClick={handleVerTodoPeru}
-          className="px-3 py-1.5 bg-white/95 hover:bg-white text-slate-900 border border-slate-200 text-xs font-bold rounded-xl shadow-md backdrop-blur-xs transition flex items-center gap-1.5 cursor-pointer hover:border-orange-500"
+          className="px-3 py-1.5 bg-white/95 hover:bg-white text-slate-900 border border-slate-200 text-xs font-bold rounded-xl shadow-md backdrop-blur-xs transition flex items-center gap-1.5 cursor-pointer hover:border-primary"
           title="Ver todo el territorio nacional de Perú"
         >
           <span className="text-sm">🇵🇪</span>

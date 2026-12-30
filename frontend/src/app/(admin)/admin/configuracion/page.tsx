@@ -401,7 +401,7 @@ export default function ConfiguracionTemasPage() {
     resetToDefaults();
     syncFaviconServerAndLocal("");
     setMode("system");
-    setCustomHex("#ea580c");
+    setCustomHex("#14a3a8");
     setUrlLogoInput("");
     setUrlWebLogoInput("");
     setUrlFaviconInput("");
@@ -1610,7 +1610,13 @@ export default function ConfiguracionTemasPage() {
                           ? "ring-2 ring-primary ring-offset-2 border-primary"
                           : "border-border/50 hover:scale-105"
                       )}
-                      style={opt.id === "primary" ? { backgroundColor: primaryColor } : undefined}
+                      style={
+                        opt.id === "primary"
+                          ? { backgroundColor: primaryColor }
+                          : opt.hex
+                          ? { backgroundColor: opt.hex }
+                          : undefined
+                      }
                     >
                       {activo && (
                         <Check className="w-3.5 h-3.5 stroke-[3] text-white mix-blend-difference" />

@@ -209,8 +209,8 @@ export function CartDropdown() {
         <div className="bg-gradient-to-r from-slate-900 via-navy-950 to-slate-900 text-white px-4 py-3 border-b border-slate-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-orange-600 flex items-center justify-center shadow-xs">
-                <ShoppingBag className="w-4 h-4 text-white" />
+              <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shadow-xs">
+                <ShoppingBag className="w-4 h-4 text-primary-foreground" />
               </div>
               <div>
                 <h3 className="text-xs font-black tracking-tight leading-none text-white">
@@ -224,7 +224,7 @@ export function CartDropdown() {
               </div>
             </div>
 
-            <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-orange-600/20 text-orange-400 border border-orange-500/30">
+            <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-primary/20 text-white border border-primary/40">
               {totalGasCount} Gas • {totalCanjesCount} Canjes
             </span>
           </div>
@@ -239,16 +239,16 @@ export function CartDropdown() {
               }}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
                 activeTab === "gas"
-                  ? "bg-orange-600 text-white shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-slate-300 hover:text-white hover:bg-slate-700/50"
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-300" />
+              <Flame className="w-3.5 h-3.5" />
               <span>Balones de Gas</span>
               {totalGasCount > 0 && (
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                    activeTab === "gas" ? "bg-white text-orange-600" : "bg-slate-700 text-white"
+                    activeTab === "gas" ? "bg-white text-primary" : "bg-slate-700 text-white"
                   }`}
                 >
                   {totalGasCount}
@@ -264,16 +264,16 @@ export function CartDropdown() {
               }}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
                 activeTab === "canjes"
-                  ? "bg-orange-600 text-white shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-slate-300 hover:text-white hover:bg-slate-700/50"
               }`}
             >
-              <Gift className="w-3.5 h-3.5 text-pink-300" />
+              <Gift className="w-3.5 h-3.5" />
               <span>Premios Canje</span>
               {totalCanjesCount > 0 && (
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                    activeTab === "canjes" ? "bg-white text-orange-600" : "bg-slate-700 text-white"
+                    activeTab === "canjes" ? "bg-white text-primary" : "bg-slate-700 text-white"
                   }`}
                 >
                   {totalCanjesCount}
@@ -288,7 +288,7 @@ export function CartDropdown() {
           <div>
             {gasItems.length === 0 ? (
               <div className="py-8 px-5 text-center flex flex-col items-center justify-center">
-                <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center mb-2.5 text-orange-500 shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-2.5 text-primary shadow-xs">
                   <Flame className="w-7 h-7" />
                 </div>
                 <h4 className="text-xs font-black text-slate-900 mb-1">
@@ -300,7 +300,7 @@ export function CartDropdown() {
                 <Button
                   onClick={handleIrTiendaGas}
                   size="sm"
-                  className="bg-orange-600 hover:bg-orange-700 text-white font-black text-xs rounded-xl shadow-sm px-4 gap-1.5 cursor-pointer"
+                  className="bg-primary hover:opacity-90 text-primary-foreground font-black text-xs rounded-xl shadow-sm px-4 gap-1.5 cursor-pointer"
                 >
                   <Flame className="w-3.5 h-3.5" />
                   <span>Pedir Balón de Gas</span>
@@ -311,7 +311,7 @@ export function CartDropdown() {
               <div>
                 {/* Distribuidora banner si existe */}
                 {gasItems[0]?.empresaNombre && (
-                  <div className="bg-orange-50/70 border-b border-orange-100 px-4 py-1.5 text-[11px] text-orange-800 font-bold flex items-center justify-between">
+                  <div className="bg-primary/10 border-b border-primary/20 px-4 py-1.5 text-[11px] text-primary font-bold flex items-center justify-between">
                     <span className="truncate">🏢 {gasItems[0].empresaNombre}</span>
                     <button
                       type="button"
@@ -336,7 +336,7 @@ export function CartDropdown() {
                           className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50/80 transition"
                         >
                           {/* Miniatura imagen */}
-                          <div className="w-12 h-12 rounded-xl bg-orange-50/50 border border-slate-200 p-1 flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-xl bg-primary/5 border border-slate-200 p-1 flex items-center justify-center shrink-0">
                             <img
                               src={imgUrl}
                               alt={item.producto.nombre}
@@ -377,7 +377,7 @@ export function CartDropdown() {
                                 onClick={(e) =>
                                   handleModificarGas(e, item.producto.publicId, 1)
                                 }
-                                className="w-6 h-6 rounded-md bg-orange-100 hover:bg-orange-200 text-orange-700 flex items-center justify-center cursor-pointer transition"
+                                className="w-6 h-6 rounded-md bg-primary/15 hover:bg-primary/25 text-primary flex items-center justify-center cursor-pointer transition"
                                 title="Aumentar"
                               >
                                 <Plus className="w-3 h-3" />
@@ -409,7 +409,7 @@ export function CartDropdown() {
                 <div className="border-t border-slate-100 p-3 bg-slate-50/70 space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-600 font-semibold">Subtotal Balones:</span>
-                    <span className="text-sm font-black text-orange-600 font-mono">
+                    <span className="text-sm font-black text-primary font-mono">
                       S/ {totalGasSoles.toFixed(2)}
                     </span>
                   </div>
@@ -418,13 +418,13 @@ export function CartDropdown() {
                     <Button
                       variant="outline"
                       onClick={handleIrACarritoGas}
-                      className="w-full h-9 rounded-xl border-slate-300 hover:bg-orange-50 text-slate-700 hover:text-orange-700 font-bold text-xs cursor-pointer"
+                      className="w-full h-9 rounded-xl border-slate-300 hover:bg-primary/10 text-slate-700 hover:text-primary font-bold text-xs cursor-pointer"
                     >
                       <span>Ver Carrito</span>
                     </Button>
                     <Button
                       onClick={handleIrACheckoutGas}
-                      className="w-full h-9 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black text-xs shadow-md gap-1 cursor-pointer"
+                      className="w-full h-9 rounded-xl bg-primary hover:opacity-90 text-primary-foreground font-black text-xs shadow-md gap-1 cursor-pointer"
                     >
                       <span>Checkout</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -588,7 +588,7 @@ export function CartDropdown() {
                     </Button>
                     <Button
                       onClick={handleConfirmarCanjes}
-                      className="w-full h-9 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-black text-xs shadow-md gap-1 cursor-pointer"
+                      className="w-full h-9 rounded-xl bg-primary hover:opacity-90 text-primary-foreground font-black text-xs shadow-md gap-1 cursor-pointer"
                     >
                       <span>Checkout</span>
                       <ArrowRight className="w-3.5 h-3.5" />
