@@ -111,7 +111,11 @@ public class FlotaServicio {
         Usuario usuario = usuarioRepositorio.findByEmail(emailRepartidor)
                 .orElseThrow(() -> new AccessDeniedException("Usuario repartidor no encontrado."));
 
-        Repartidor repartidor = repartidorRepositorio.findByUsuarioId(usuario.getId())
+        Long tenantActual = TenantContext.getTenantId();
+        Repartidor repartidor = (tenantActual != null
+                ? repartidorRepositorio.findFirstByTenantIdAndUsuarioIdOrderByIdDesc(tenantActual, usuario.getId())
+                : java.util.Optional.<Repartidor>empty())
+                .or(() -> repartidorRepositorio.findFirstByUsuarioIdOrderByIdDesc(usuario.getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Perfil de repartidor no encontrado."));
 
         Point coordenada = geometryFactory.createPoint(new Coordinate(dto.longitud(), dto.latitud()));

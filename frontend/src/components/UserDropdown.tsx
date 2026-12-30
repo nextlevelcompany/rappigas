@@ -26,11 +26,13 @@ import {
   Truck,
   Gift,
 } from "lucide-react";
+import { SelectorDistribuidoraModal } from "@/components/layout/selector-distribuidora-modal";
 
 export function UserDropdown() {
   const router = useRouter();
   const { usuario, estaAutenticado, cerrarSesion } = useAuthStore();
   const [montado, setMontado] = useState(false);
+  const [modalDistribuidora, setModalDistribuidora] = useState(false);
 
   useEffect(() => {
     setMontado(true);
@@ -61,6 +63,7 @@ export function UserDropdown() {
     : "/cliente/tienda";
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <div id="header-user-trigger" className="flex items-center gap-2 sm:gap-3 cursor-pointer px-2 sm:px-3 border-r border-l h-14 sm:h-16 ml-1 sm:ml-3 hover:bg-muted/50 transition shrink-0">
@@ -142,12 +145,21 @@ export function UserDropdown() {
             )}
 
             {usuarioActivo?.rol === "ADMIN" && (
-              <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
-                <Link href="/admin/empresas">
-                  <Building className="size-4" />
-                  <span>Distribuidoras de Gas</span>
-                </Link>
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem asChild className="gap-2 h-9 cursor-pointer">
+                  <Link href="/admin/empresas">
+                    <Building className="size-4" />
+                    <span>Distribuidoras de Gas</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setModalDistribuidora(true)}
+                  className="gap-2 h-9 cursor-pointer font-semibold text-primary"
+                >
+                  <Truck className="size-4 text-primary" />
+                  <span>Entrar como Distribuidora</span>
+                </DropdownMenuItem>
+              </>
             )}
 
             {usuarioActivo?.rol === "EMPRESA" && (
@@ -193,5 +205,11 @@ export function UserDropdown() {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <SelectorDistribuidoraModal
+      abierto={modalDistribuidora}
+      onCerrar={() => setModalDistribuidora(false)}
+    />
+    </>
   );
 }

@@ -251,7 +251,10 @@ public class PedidoServicio {
         pedido.setEstado(EstadoPedido.EN_CAMINO);
         Pedido pedidoGuardado = pedidoRepositorio.save(pedido);
 
-        Repartidor repartidor = repartidorRepositorio.findByUsuarioId(usuario.getId()).orElse(null);
+        Repartidor repartidor = repartidorRepositorio
+                .findFirstByTenantIdAndUsuarioIdOrderByIdDesc(pedido.getTenantId(), usuario.getId())
+                .or(() -> repartidorRepositorio.findFirstByUsuarioIdOrderByIdDesc(usuario.getId()))
+                .orElse(null);
         if (repartidor != null) {
             repartidor.setEstado(EstadoRepartidor.EN_RUTA);
             repartidorRepositorio.save(repartidor);
@@ -319,7 +322,10 @@ public class PedidoServicio {
             log.error("Error al registrar venta contable por entrega de pedido {}", publicId, e);
         }
 
-        Repartidor repartidor = repartidorRepositorio.findByUsuarioId(usuario.getId()).orElse(null);
+        Repartidor repartidor = repartidorRepositorio
+                .findFirstByTenantIdAndUsuarioIdOrderByIdDesc(pedido.getTenantId(), usuario.getId())
+                .or(() -> repartidorRepositorio.findFirstByUsuarioIdOrderByIdDesc(usuario.getId()))
+                .orElse(null);
         if (repartidor != null) {
             repartidor.setEstado(EstadoRepartidor.DISPONIBLE);
             repartidorRepositorio.save(repartidor);
@@ -576,7 +582,10 @@ public class PedidoServicio {
             if (uRep != null) {
                 nombreRepartidor = uRep.getNombres() + " " + uRep.getApellidos();
                 telefonoRepartidor = uRep.getTelefono();
-                Repartidor rep = repartidorRepositorio.findByUsuarioId(uRep.getId()).orElse(null);
+                Repartidor rep = repartidorRepositorio
+                        .findFirstByTenantIdAndUsuarioIdOrderByIdDesc(pedido.getTenantId(), uRep.getId())
+                        .or(() -> repartidorRepositorio.findFirstByUsuarioIdOrderByIdDesc(uRep.getId()))
+                        .orElse(null);
                 if (rep != null) {
                     repartidorPublicId = rep.getPublicId();
                     if (rep.getVehiculoId() != null) {

@@ -22,7 +22,11 @@ public interface RepartidorRepositorio extends JpaRepository<Repartidor, Long> {
 
     Optional<Repartidor> findByUsuarioId(Long usuarioId);
 
+    Optional<Repartidor> findFirstByUsuarioIdOrderByIdDesc(Long usuarioId);
+
     Optional<Repartidor> findByTenantIdAndUsuarioId(Long tenantId, Long usuarioId);
+
+    Optional<Repartidor> findFirstByTenantIdAndUsuarioIdOrderByIdDesc(Long tenantId, Long usuarioId);
 
     boolean existsByTenantIdAndUsuarioId(Long tenantId, Long usuarioId);
 
