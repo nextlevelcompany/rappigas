@@ -268,7 +268,11 @@ export default function MisDireccionesClientePage() {
     setDistrito("LOS OLIVOS");
     setCodigoUbigeo("");
     setReferencia("");
-    setTelefono(usuario?.telefono || "");
+    const telGuardado =
+      typeof window !== "undefined"
+        ? localStorage.getItem("rappigas_cliente_telefono") || ""
+        : "";
+    setTelefono(usuario?.telefono || telGuardado);
     setEsPredeterminada(direcciones.length === 0);
     setLatitud(-11.9912);
     setLongitud(-77.0711);
@@ -405,7 +409,13 @@ export default function MisDireccionesClientePage() {
       referencia: dir.referencia,
       latitud: dir.latitud,
       longitud: dir.longitud,
-      telefono: dir.telefono || usuario?.telefono || "977665554",
+      telefono:
+        dir.telefono ||
+        usuario?.telefono ||
+        (typeof window !== "undefined"
+          ? localStorage.getItem("rappigas_cliente_telefono") || ""
+          : "") ||
+        "977665554",
       notas: `Entrega a ${dir.etiqueta}`,
     });
     toast.success(

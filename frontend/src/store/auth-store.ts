@@ -6,6 +6,7 @@ export interface UsuarioSesion {
   email: string;
   nombres: string;
   apellidos: string;
+  telefono?: string | null;
   rol: "CLIENTE" | "EMPRESA" | "REPARTIDOR" | "ADMIN";
   tenantId?: number | null;
 }

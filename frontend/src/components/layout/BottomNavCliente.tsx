@@ -9,8 +9,12 @@ import { cn } from "@/lib/utils";
 export function BottomNavCliente() {
   const pathname = usePathname();
 
-  // Solo mostrar en rutas de cliente, ocultar en checkout (tiene su propia barra sticky) y en escritorio (md:hidden)
-  if (!pathname?.startsWith("/cliente") || pathname === "/cliente/checkout") {
+  // Solo mostrar en rutas de cliente, ocultar en checkouts (tienen su propia barra sticky) y en escritorio (md:hidden)
+  if (
+    !pathname?.startsWith("/cliente") ||
+    pathname === "/cliente/checkout" ||
+    pathname === "/cliente/canjes/checkout"
+  ) {
     return null;
   }
 

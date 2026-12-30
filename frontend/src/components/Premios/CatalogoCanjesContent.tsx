@@ -1461,19 +1461,17 @@ export default function CatalogoCanjesContent({
                         />
 
                         {/* Barra rápida hover en desktop (estilo MultiPurpose Shop) */}
-                        {(!esClienteAutenticado || alcanza) && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCanjear(premio);
-                            }}
-                            className="hidden lg:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-2.5 h-8 rounded-lg bg-primary text-primary-foreground text-[11px] font-bold shadow-md opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
-                          >
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>Agregar al carrito</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCanjear(premio);
+                          }}
+                          className="hidden lg:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-2.5 h-8 rounded-md bg-primary text-primary-foreground text-[11px] font-bold shadow-md opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 cursor-pointer"
+                        >
+                          <Gift className="w-3.5 h-3.5" />
+                          <span>Canjear premio</span>
+                        </button>
                       </div>
 
                       {/* Contenido de la tarjeta */}
@@ -1525,23 +1523,21 @@ export default function CatalogoCanjesContent({
                           </span>
                         </div>
 
-                        {!esClienteAutenticado || alcanza ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCanjear(premio);
-                            }}
-                            className="h-8 px-3 rounded-md bg-primary hover:opacity-90 text-primary-foreground text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition active:scale-95 cursor-pointer"
-                          >
-                            <Gift className="w-3 h-3" />
-                            <span>Canjear</span>
-                          </button>
-                        ) : (
-                          <span className="h-7 px-2 rounded-md bg-[#F5F6F8] text-slate-500 text-[10px] font-bold inline-flex items-center shrink-0">
-                            -{premio.puntos - saldo} pts
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCanjear(premio);
+                          }}
+                          className={`h-8 px-3 rounded-md text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition active:scale-95 cursor-pointer ${
+                            !esClienteAutenticado || alcanza
+                              ? "bg-primary hover:opacity-90 text-primary-foreground"
+                              : "bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground border border-primary/20"
+                          }`}
+                        >
+                          <Gift className="w-3 h-3" />
+                          <span>Canjear</span>
+                        </button>
                       </div>
                     </div>
                   </article>

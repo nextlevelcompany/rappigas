@@ -202,7 +202,7 @@ export default function DetallePremioPage() {
   const rating = ratingPorPremio(premio.id);
 
   return (
-    <div className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8 text-xs text-slate-800">
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 space-y-6 text-xs text-slate-800">
       {errorPermisos && (
         <RoleGuardAlert
           rolRequerido="CLIENTE"
@@ -475,35 +475,36 @@ export default function DetallePremioPage() {
                 </button>
               </div>
 
-              {alcanza ? (
-                <button
-                  type="button"
-                  onClick={handleCanjear}
-                  className="flex-1 h-11 px-6 rounded-md bg-primary hover:opacity-90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Agregar al Carrito ({puntosTotales} PTS)</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="flex-1 h-11 px-5 rounded-md bg-[#F0F0F0] text-slate-400 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
-                >
-                  <AlertCircle className="w-4 h-4" />
-                  <span>Te faltan {puntosFaltantes} pts</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleCanjear}
+                className="flex-1 h-11 px-6 rounded-md bg-primary hover:opacity-90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.99]"
+              >
+                <Gift className="w-4 h-4" />
+                <span>
+                  {alcanza
+                    ? `Canjear Ahora (${puntosTotales.toLocaleString()} PTS)`
+                    : `Canjear / Agregar al Carrito (${puntosTotales.toLocaleString()} PTS)`}
+                </span>
+              </button>
             </div>
 
             {!alcanza && (
-              <Link
-                href="/cliente/tienda"
-                className="w-full h-11 px-5 rounded-md bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition"
-              >
-                <Flame className="w-4 h-4 text-primary" />
-                <span>Pedir Balón de Gas para Acumular Puntos</span>
-              </Link>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-md bg-amber-50/80 border border-amber-200/80">
+                <span className="text-[11.5px] font-semibold text-amber-900 inline-flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Te faltan <strong>{puntosFaltantes.toLocaleString()} pts</strong> para completar este canje.
+                  </span>
+                </span>
+                <Link
+                  href="/cliente/tienda"
+                  className="h-9 px-4 rounded-md bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition shrink-0"
+                >
+                  <Flame className="w-3.5 h-3.5 text-primary" />
+                  <span>Pedir Gas y Sumar Puntos</span>
+                </Link>
+              </div>
             )}
           </div>
 
