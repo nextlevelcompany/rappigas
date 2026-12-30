@@ -60,22 +60,24 @@ export default function FooterPrincipal() {
             <div>
               <div className="ft-col-title">RappiGas</div>
               <ul className="ft-links">
+                <li><Link href="/">Inicio</Link></li>
                 <li><Link href="/nosotros">Sobre nosotros</Link></li>
                 <li><Link href="/premios">Club de premios</Link></li>
-                <li><Link href="/premios/catalogo">Catálogo de canjes</Link></li>
+                <li><Link href="/premios/catalogo">Catálogo de premios</Link></li>
                 <li><Link href="/distribuidores">Afiliar distribuidora</Link></li>
-                <li><Link href="/contacto">Central de pedidos</Link></li>
-                <li><Link href="/auth/login">Mi cuenta</Link></li>
+                <li><Link href="/auth/login">Ingresar</Link></li>
+                <li><Link href="/auth/registro-cliente">Crear cuenta</Link></li>
               </ul>
             </div>
 
             <div>
-              <div className="ft-col-title">Balones</div>
+              <div className="ft-col-title">Productos</div>
               <ul className="ft-links">
+                <li><Link href="/productos">Catálogo de balones</Link></li>
                 <li><Link href="/productos">Doméstico 10 kg</Link></li>
                 <li><Link href="/productos">Premium Click-On</Link></li>
                 <li><Link href="/productos">Comercial 15 kg</Link></li>
-                <li><Link href="/productos">Comercial 45 kg</Link></li>
+                <li><Link href="/productos">Industrial 45 kg</Link></li>
                 <li><Link href="/productos">Válvulas y reguladores</Link></li>
               </ul>
             </div>
@@ -84,8 +86,9 @@ export default function FooterPrincipal() {
               <div className="ft-col-title">Ayuda</div>
               <ul className="ft-links">
                 <li><Link href="/contacto">Contáctanos</Link></li>
-                <li><Link href="/nosotros">Garantía de peso exacto</Link></li>
-                <li><Link href="/nosotros">Protocolos de seguridad</Link></li>
+                <li><Link href="/nosotros#nuestra-historia">Nuestra historia</Link></li>
+                <li><Link href="/premios#consulta-puntos">Consultar Rappipuntos</Link></li>
+                <li><Link href="/libro-de-reclamaciones">Libro de Reclamaciones</Link></li>
               </ul>
               <a className="ft-whatsapp-box" href="https://wa.me/51977665554" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -101,10 +104,10 @@ export default function FooterPrincipal() {
             <div>
               <div className="ft-col-title">Cobertura</div>
               <ul className="ft-links">
-                <li><Link href="/cobertura">Los Olivos</Link></li>
-                <li><Link href="/cobertura">San Martín de Porres</Link></li>
-                <li><Link href="/cobertura">Comas e Independencia</Link></li>
-                <li><Link href="/cobertura">Puente Piedra</Link></li>
+                <li><Link href="/cobertura">Mapa nacional</Link></li>
+                <li><Link href="/cobertura">Lima y Callao</Link></li>
+                <li><Link href="/cobertura">Arequipa y Sur</Link></li>
+                <li><Link href="/cobertura">Norte del Perú</Link></li>
                 <li><Link href="/cobertura">Ver todas las zonas</Link></li>
               </ul>
             </div>

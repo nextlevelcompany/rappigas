@@ -1594,7 +1594,7 @@ export default function CoberturaContent() {
 
             <div className="flex items-center gap-3 shrink-0">
               <Link
-                href="/afiliar-distribuidora"
+                href="/distribuidores"
                 className="rg-store-hero-cta"
                 style={{ height: '40px', padding: '0 20px' }}
               >
