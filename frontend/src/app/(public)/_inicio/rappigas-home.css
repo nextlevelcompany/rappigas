@@ -710,39 +710,226 @@
     .rg-reward-layer { right: 0; bottom: -10px; }
   }
   @media (max-width: 640px) {
-    .rg-hero { padding-top: 102px; padding-bottom: 44px; }
-    .rg-title { margin-bottom: 14px; }
-    .rg-title-line { white-space: normal; }
-    .rg-title-top { font-size: 32px; }
-    .rg-title-mid { font-size: 34px; }
-    .rg-title-bot { font-size: 40px; }
-    .rg-desc { font-size: 13.5px; margin-bottom: 18px; }
-    .rg-actions { flex-direction: column; align-items: stretch; margin-bottom: 16px; }
-    .rg-btn-primary, .rg-btn-secondary { width: 100%; }
+    .rg-hero {
+      padding-top: 126px;
+      padding-bottom: 44px;
+    }
+    .rg-particles {
+      opacity: 0.2;
+    }
+    .rg-hero-inner {
+      padding-left: 22px;
+      padding-right: 22px;
+      gap: 32px;
+    }
+    .rg-eyebrow {
+      gap: 8px;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+    }
+    .rg-eyebrow-truck {
+      width: 24px;
+      height: 17px;
+    }
+    .rg-eyebrow-sep {
+      width: 2px;
+      height: 14px;
+    }
+    .rg-title {
+      margin-bottom: 16px;
+    }
+    .rg-title-line {
+      white-space: normal;
+      line-height: 1.06;
+    }
+    .rg-title-top {
+      font-size: clamp(24px, 6.8vw, 30px);
+    }
+    .rg-title-mid {
+      font-size: clamp(26px, 7.3vw, 32px);
+      margin-top: 2px;
+    }
+    .rg-title-bot {
+      font-size: clamp(30px, 8.6vw, 38px);
+      line-height: 1.0;
+      margin-top: 4px;
+    }
+    .rg-desc {
+      font-size: 13px;
+      line-height: 1.58;
+      padding-left: 12px;
+      border-left-width: 3px;
+      margin-bottom: 22px;
+    }
+    .rg-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .rg-btn-primary,
+    .rg-btn-secondary {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+    }
+    .rg-btn-primary {
+      gap: 5px;
+      box-shadow: 0 6px 14px rgba(255, 87, 34, 0.22);
+    }
+    .rg-btn-primary .rg-arrow {
+      font-size: 12px;
+    }
+    .rg-btn-secondary {
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .rg-coverage-link {
+      font-size: 13.5px;
+      gap: 6px;
+    }
+    .rg-coverage-pin {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Clean, airy mobile visual stage */
     .rg-right {
       min-height: auto;
-      padding-top: 56px;
-      padding-bottom: 118px;
+      padding-top: 6px;
+      padding-bottom: 0;
     }
-    .rg-stage { max-width: 340px; }
-    .rg-worker-layer { width: 100%; }
-    .rg-glass-card {
-      padding: 8px 12px;
-      border-radius: 11px;
+    .rg-stage {
+      aspect-ratio: auto;
+      max-width: 380px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 12px;
+      row-gap: 18px;
+      align-items: stretch;
     }
-    .rg-glass-icon { width: 28px; height: 28px; }
-    .rg-glass-title { font-size: 11px; }
-    .rg-glass-sub { font-size: 10px; }
-    .rg-card-top-left { left: 0; top: -54px; }
-    .rg-card-top-right { right: 0; top: -54px; }
+    .rg-cylinder-glow {
+      left: 50%;
+      top: 96px;
+      width: 230px;
+      height: 200px;
+      opacity: 0.65;
+    }
+    .rg-orbit-wrap {
+      inset: auto;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      height: 260px;
+      opacity: 0.45;
+    }
+    .rg-worker-layer {
+      order: 1;
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: 275px;
+      margin: 0 auto;
+    }
+    .rg-worker-frame {
+      filter: drop-shadow(0 16px 28px rgba(0, 4, 128, 0.14));
+    }
     .rg-reward-layer {
-      right: 50%;
-      bottom: -98px;
-      transform: translateX(50%) !important;
+      order: 2;
+      position: relative;
+      right: auto;
+      bottom: auto;
+      grid-column: 1 / -1;
+      justify-self: center;
+      margin-top: -28px;
+      margin-bottom: 6px;
+      z-index: 6;
     }
-    .rg-reward-bubble { width: 170px; }
-    .rg-reward-caption { font-size: 10.5px; padding: 6px 13px; }
+    .rg-reward-bubble {
+      width: 98px;
+      padding: 4px;
+      box-shadow:
+        0 12px 24px rgba(0, 4, 128, 0.16),
+        0 0 0 4px rgba(255, 255, 255, 0.8);
+    }
+    .rg-reward-caption {
+      margin-top: -8px;
+      font-size: 10.5px;
+      padding: 5px 12px;
+    }
+    .rg-glass-card {
+      position: relative;
+      left: auto;
+      right: auto;
+      top: auto;
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      gap: 9px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 8px 20px rgba(0, 4, 128, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .rg-card-top-left {
+      order: 3;
+      left: auto;
+      right: auto;
+      top: auto;
+    }
+    .rg-card-top-right {
+      order: 4;
+      left: auto;
+      right: auto;
+      top: auto;
+    }
+    .rg-glass-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    .rg-glass-title {
+      font-size: 11.5px;
+      white-space: normal;
+      line-height: 1.15;
+    }
+    .rg-glass-sub {
+      font-size: 10px;
+      white-space: normal;
+    }
     .rg-worker-frame, .rg-card-top-left, .rg-card-top-right, .rg-reward-float { animation: none; }
+  }
+  @media (max-width: 380px) {
+    .rg-hero-inner {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .rg-actions {
+      gap: 8px;
+    }
+    .rg-btn-primary,
+    .rg-btn-secondary {
+      padding: 0 8px;
+      font-size: 10.5px;
+    }
+    .rg-glass-card {
+      padding: 9px 9px;
+      gap: 7px;
+    }
+    .rg-glass-icon {
+      width: 28px;
+      height: 28px;
+    }
+    .rg-glass-title {
+      font-size: 11px;
+    }
+    .rg-glass-sub {
+      font-size: 10px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -963,33 +1150,71 @@
     color: var(--lp-muted);
     margin: 0;
   }
-  @media (max-width: 780px) {
+  @media (max-width: 1024px) {
     .rg-lp-ben-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 640px) {
+    .rg-lp-benefits {
+      padding: 28px 0 36px;
+    }
+    .rg-lp-ben-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
     .rg-lp-ben-card {
-      gap: 16px;
-      padding: 8px 18px 8px 8px;
-      min-height: 132px;
+      flex-direction: column;
+      gap: 10px;
+      padding: 7px 7px 12px;
+      min-height: 0;
+      border-radius: 14px 0 14px 0;
     }
     .rg-lp-ben-left {
-      width: 82px;
-      padding: 14px 8px 10px;
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 9px 0 9px 0;
+      gap: 6px;
+    }
+    .rg-lp-ben-ico {
+      width: 26px;
+      height: 26px;
     }
     .rg-lp-ben-ico svg {
-      width: 34px;
-      height: 34px;
+      width: 23px;
+      height: 23px;
     }
     .rg-lp-ben-num {
-      font-size: 28px;
+      font-size: 20px;
+      -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.94);
+    }
+    .rg-lp-ben-body {
+      padding: 2px 5px 0;
+      justify-content: flex-start;
     }
     .rg-lp-ben-title {
-      font-size: 16px;
+      font-size: 13px;
+      margin: 0 0 4px;
+      line-height: 1.22;
     }
     .rg-lp-ben-desc {
-      font-size: 13.5px;
+      font-size: 11.5px;
+      line-height: 1.42;
+    }
+  }
+  @media (max-width: 380px) {
+    .rg-lp-ben-grid {
+      gap: 8px;
+    }
+    .rg-lp-ben-title {
+      font-size: 12px;
+    }
+    .rg-lp-ben-desc {
+      font-size: 11px;
     }
   }
   .rg-lp-live-bar {
@@ -2541,7 +2766,6 @@
     .rg-lp-reward-highlights { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
-    .rg-lp-ben-grid,
     .rg-lp-reasons,
     .rg-lp-checklist,
     .rg-lp-catalog-grid,

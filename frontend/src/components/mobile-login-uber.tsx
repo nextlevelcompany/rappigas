@@ -57,30 +57,6 @@ function GoogleIcon() {
   );
 }
 
-function FacebookIcon() {
-  return (
-    <svg className="size-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="12" fill="#1877F2" />
-      <path
-        fill="#FFFFFF"
-        d="M16.671 15.469l.532-3.469h-3.328V9.749c0-.949.465-1.874 1.956-1.874h1.513V4.922s-1.374-.234-2.687-.234c-2.741 0-4.533 1.662-4.533 4.668V12H7.078v3.469h3.046v8.385a12.1 12.1 0 003.75 0v-8.385h2.797z"
-      />
-    </svg>
-  );
-}
-
-function AppleIcon() {
-  return (
-    <svg
-      className="size-[18px] shrink-0 fill-[#1A1C1E]"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-    </svg>
-  );
-}
-
 const INPUT_CLASS =
   "h-[40px] w-full rounded-[10px] border border-[#E5E9F0] bg-white px-[12px] text-[13.5px] font-medium tracking-[-0.01em] text-[#1A1C1E] placeholder:text-[#A3ACB8] shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:outline-none focus:border-[#1D61E7] focus:ring-2 focus:ring-[#1D61E7]/15 disabled:opacity-60 transition";
 
@@ -88,7 +64,7 @@ const LABEL_CLASS =
   "block text-[11.5px] font-medium leading-[1.3] tracking-[-0.01em] text-[#5C6470] mb-[4px]";
 
 const SOCIAL_BTN_CLASS =
-  "flex-1 h-[42px] rounded-[10px] border border-[#E8ECF2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),inset_0_-2px_4px_rgba(244,245,250,0.7)] hover:border-[#D5DBE5] flex items-center justify-center cursor-pointer active:scale-[0.97] transition";
+  "w-full h-[42px] px-4 rounded-[10px] border border-[#E5E9F0] bg-white text-[13px] font-semibold tracking-[-0.01em] text-[#1A1C1E] shadow-[0_1px_2px_rgba(16,24,40,0.04),inset_0_-2px_4px_rgba(244,245,250,0.7)] hover:border-[#D0D7E2] hover:bg-[#FAFBFD] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.985] transition";
 
 const PRIMARY_BTN_CLASS =
   "h-[42px] w-full rounded-[10px] border-0 text-white text-[13.5px] font-semibold leading-none tracking-[-0.01em] shadow-[0_6px_16px_-4px_rgba(29,97,231,0.45)] flex items-center justify-center gap-2 cursor-pointer hover:brightness-[1.03] active:scale-[0.985] transition disabled:opacity-70";
@@ -453,42 +429,26 @@ export function MobileLoginUber({
                   <div className="h-px flex-1 bg-[#E8ECF2]" />
                 </div>
 
-                {/* 4 botones de ícono en fila (Version 5) */}
-                <div className="flex items-center gap-2.5 w-full">
+                {/* 2 botones largos: Google y Celular */}
+                <div className="flex flex-col gap-2.5 w-full">
                   <button
                     type="button"
                     onClick={() => handleSocialToast("Google")}
-                    aria-label="Continuar con Google"
                     className={SOCIAL_BTN_CLASS}
                   >
                     <GoogleIcon />
+                    <span>Continuar con Google</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSocialToast("Facebook")}
-                    aria-label="Continuar con Facebook"
-                    className={SOCIAL_BTN_CLASS}
-                  >
-                    <FacebookIcon />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSocialToast("Apple")}
-                    aria-label="Continuar con Apple"
-                    className={SOCIAL_BTN_CLASS}
-                  >
-                    <AppleIcon />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSocialToast("teléfono")}
-                    aria-label="Continuar con teléfono"
+                    onClick={() => handleSocialToast("celular")}
                     className={SOCIAL_BTN_CLASS}
                   >
                     <Smartphone
-                      className="size-[18px] text-[#1A1C1E]"
-                      strokeWidth={1.7}
+                      className="size-[18px] text-[#1A1C1E] shrink-0"
+                      strokeWidth={1.8}
                     />
+                    <span>Continuar con celular</span>
                   </button>
                 </div>
               </div>
